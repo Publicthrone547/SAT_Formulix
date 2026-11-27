@@ -17,6 +17,6 @@ const marks: Record<string, string> = { new: "empty", learning: "half", known: "
 </template>
 
 <style scoped>
-.strip { display: flex; flex-wrap: wrap; gap: 5px 4px; align-items: center; }
+.strip { --bubble: var(--fill); display: flex; flex-wrap: wrap; gap: 5px 4px; align-items: center; }
 .cell { display: inline-flex; }
 </style>

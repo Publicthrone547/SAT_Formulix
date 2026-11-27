@@ -1,28 +1,37 @@
-/* The answer sheet. Everything the form prints is form green; everything
-   the student writes is graphite; the grading machine marks misses in red.
-   Shapes: square for structure, fully round for what the student marks,
-   2px for command buttons. */
+/* The answer sheet, in colour. Every topic prints its own ink: outlines,
+   labels and the header band are the topic's ink; filled bubbles and the
+   desk are its vivid fill. Right answers are marked in green and misses in
+   red, whatever the topic. Shapes: square for structure, fully round for
+   what the student marks, 2px for command buttons. */
 :root {
   color-scheme: light;
-  --desk: #E3E7E0;
   --paper: #FAFBF8;
-  --form: #1F7A5C;
-  --graphite: #2B2E33;
-  --graphite-soft: #6B7078;
-  --mark: #C8321F;
+  --graphite: #1E2126;
+  --graphite-soft: #646A73;
+  --mark: #E0213A;
+  --right: #0F8A50;
+  --right-tint: color-mix(in srgb, var(--right) 18%, var(--paper));
+  --night: #0E3A2F; /* the desk around Today, All formulas and Settings */
 
-  --form-tint: color-mix(in srgb, var(--form) 10%, var(--paper));
-  --form-tint-strong: color-mix(in srgb, var(--form) 22%, var(--paper));
-  --form-rule: color-mix(in srgb, var(--form) 45%, var(--paper));
+  --fill: #18B26B;
+  --ink: #11814D;
 
   --sans: "Archivo Variable", "Archivo", -apple-system, "Helvetica Neue", sans-serif;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Derived tints follow whichever ink the subtree was painted with. */
+:root, [style*="--ink"] {
+  --ink-tint: color-mix(in srgb, var(--ink) 8%, var(--paper));
+  --ink-tint-strong: color-mix(in srgb, var(--ink) 20%, var(--paper));
+  --ink-rule: color-mix(in srgb, var(--ink) 35%, var(--paper));
+  --fill-soft: color-mix(in srgb, var(--fill) 45%, var(--paper));
+}
+
 html, body, #app { height: 100%; }
 body {
   margin: 0;
-  background: var(--desk);
+  background: var(--night);
   color: var(--graphite);
   font-family: var(--sans);
   font-size: 16px;
@@ -40,20 +49,32 @@ button, input, select { font: inherit; color: inherit; }
 /* The window: a desk with one sheet of paper on it. */
 .drag { --wails-draggable: drag; }
 .nodrag { --wails-draggable: no-drag; }
-.desk { min-height: 100%; display: flex; flex-direction: column; }
+.desk {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--night);
+  transition: background-color 240ms var(--ease-out);
+}
+.desk.studying { background: var(--fill); }
 .titlebar { height: 38px; flex: none; }
 .sheet {
   --wails-draggable: no-drag;
   width: min(760px, calc(100% - 48px));
   margin: 0 auto 24px;
   background: var(--paper);
-  border: 1.5px solid var(--form);
-  padding: 28px 32px 32px;
+  border: none;
+  padding: 34px 32px 32px;
   flex: 1;
   display: flex;
   flex-direction: column;
   position: relative;
 }
+
+/* The colour bar along the top of the sheet: one segment per topic, like
+   the registration strip on a printed form. */
+.colourbar { position: absolute; left: 0; right: 0; top: 0; height: 6px; display: flex; }
+.colourbar span { flex: 1; }
 
 /* Type. */
 .label {
@@ -61,7 +82,7 @@ button, input, select { font: inherit; color: inherit; }
   font-weight: 500;
   font-stretch: 80%;
   font-variant-numeric: tabular-nums;
-  color: var(--form);
+  color: var(--ink);
 }
 .soft { color: var(--graphite-soft); }
 .wordmark {
@@ -92,7 +113,7 @@ button, input, select { font: inherit; color: inherit; }
   align-items: baseline;
   gap: 24px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--form-rule);
+  border-bottom: 1px solid var(--ink-rule);
   margin-bottom: 28px;
 }
 .masthead nav { margin-left: auto; display: flex; gap: 20px; }
@@ -103,18 +124,21 @@ button, input, select { font: inherit; color: inherit; }
   padding: 0 20px;
   border: none;
   border-radius: 2px;
-  background: var(--graphite);
-  color: var(--paper);
+  background: var(--ink);
+  color: #fff;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
 .btn:disabled { opacity: 0.4; cursor: default; }
+.btn:not(:disabled):hover { filter: brightness(1.08); }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.btn.ghost:not(:disabled):hover { background: var(--ink-tint); filter: none; }
 .link {
   background: none;
   border: none;
   padding: 0;
-  color: var(--form);
+  color: var(--ink);
   font-weight: 500;
   cursor: pointer;
   min-height: 32px;
@@ -129,9 +153,9 @@ button, input, select { font: inherit; color: inherit; }
   padding: 0 13px;
   border-radius: 999px;
   border: none;
-  box-shadow: inset 0 0 0 1.5px var(--form);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
   background: var(--paper);
-  color: var(--form);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 500;
   font-stretch: 90%;
@@ -139,14 +163,14 @@ button, input, select { font: inherit; color: inherit; }
   white-space: nowrap;
   transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
 }
-.chip:hover { box-shadow: inset 0 0 0 2.5px var(--form); }
-.chip.on { background: var(--graphite); color: var(--paper); box-shadow: inset 0 0 0 1.5px var(--graphite); }
+.chip:hover { box-shadow: inset 0 0 0 2.5px var(--ink); }
+.chip.on { background: var(--ink); color: #fff; box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 /* Fields are underlined, like a line on a form. */
 .field {
   height: 32px;
   border: none;
-  border-bottom: 1.5px solid var(--form);
+  border-bottom: 1.5px solid var(--ink);
   background: transparent;
   padding: 0 4px;
   font-size: 15px;

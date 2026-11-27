@@ -36,6 +36,13 @@ export function EraseAll(phrase: string): $CancellablePromise<core$0.Snapshot> {
     return $Call.ByID(1070151731, phrase);
 }
 
+/**
+ * HidePopover closes the menu bar panel.
+ */
+export function HidePopover(): $CancellablePromise<void> {
+    return $Call.ByID(1543662171);
+}
+
 export function LeaveSession(): $CancellablePromise<core$0.Snapshot> {
     return $Call.ByID(998394115);
 }
@@ -49,6 +56,21 @@ export function Library(): $CancellablePromise<core$0.LibraryItem[] | null> {
  */
 export function OpenDataFolder(): $CancellablePromise<void> {
     return $Call.ByID(2859855082);
+}
+
+/**
+ * OpenMain shows the main window, optionally starting a session over all
+ * topics (from the menu bar panel).
+ */
+export function OpenMain(study: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3527406107, study);
+}
+
+/**
+ * Quit ends the app.
+ */
+export function Quit(): $CancellablePromise<void> {
+    return $Call.ByID(2719743713);
 }
 
 /**
@@ -67,6 +89,13 @@ export function ResetCard(id: string): $CancellablePromise<core$0.Snapshot> {
     return $Call.ByID(4077926727, id);
 }
 
+/**
+ * Resume ends a snooze.
+ */
+export function Resume(): $CancellablePromise<core$0.Snapshot> {
+    return $Call.ByID(551525893);
+}
+
 export function SetAside(id: string, aside: boolean): $CancellablePromise<core$0.Snapshot> {
     return $Call.ByID(1870221274, id, aside);
 }
@@ -76,11 +105,25 @@ export function Snapshot(): $CancellablePromise<core$0.Snapshot> {
 }
 
 /**
+ * Snooze silences reminders for a number of minutes.
+ */
+export function Snooze(minutes: number): $CancellablePromise<core$0.Snapshot> {
+    return $Call.ByID(2627155968, minutes);
+}
+
+/**
  * StartSession opens a session. scope "" means all topics; mode is due,
  * ahead or more.
  */
 export function StartSession(scope: string, mode: string): $CancellablePromise<core$0.Snapshot> {
     return $Call.ByID(13616470, scope, mode);
+}
+
+/**
+ * TestReminder sends a sample reminder now.
+ */
+export function TestReminder(): $CancellablePromise<void> {
+    return $Call.ByID(3986075748);
 }
 
 export function Undo(): $CancellablePromise<core$0.Snapshot> {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // One answer bubble, the oval a student fills in. The form prints its
-// outline and number in green; a mark fills it with graphite; the grading
-// machine strikes a wrong mark in red; the right answer gets a thick ring.
+// outline and number in the topic's ink; a mark fills it with that ink (or
+// --bubble); the grading machine strikes a wrong mark in red; the right
+// answer gets a thick green ring.
 //
 //   mark: empty | filled | struck (filled, with a red stroke) | ring
 //         | half (learning) | aside (dotted outline)
@@ -32,8 +33,8 @@ withDefaults(defineProps<{ label?: string | number; mark?: string; small?: boole
   width: var(--w);
   height: var(--h);
   border-radius: 50%;
-  box-shadow: inset 0 0 0 var(--line) var(--form);
-  color: var(--form);
+  box-shadow: inset 0 0 0 var(--line) var(--ink);
+  color: var(--ink);
   transition: box-shadow 120ms var(--ease-out);
 }
 .small {
@@ -53,7 +54,7 @@ withDefaults(defineProps<{ label?: string | number; mark?: string; small?: boole
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--graphite);
+  background: var(--bubble, var(--ink));
   transform: scale(0);
   transition: transform 140ms var(--ease-out);
 }
@@ -76,7 +77,7 @@ withDefaults(defineProps<{ label?: string | number; mark?: string; small?: boole
 .is-filled .num,
 .is-struck .num { opacity: 0; }
 .is-struck .strike { transform: rotate(-24deg) scaleX(1); }
-.is-ring { box-shadow: inset 0 0 0 var(--line) var(--form), 0 0 0 3px var(--form); }
+.is-ring { box-shadow: inset 0 0 0 var(--line) var(--right), 0 0 0 3px var(--right); color: var(--right); }
 .is-half .fill {
   transform: scale(1);
   clip-path: inset(0 50% 0 0);

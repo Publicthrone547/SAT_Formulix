@@ -38,7 +38,7 @@ const st = {
   notes: new Map<string, { read: boolean; dueAt: number }>(),
   newToday: 0,
   settings: {
-    newPerDay: 15, order: "shuffled", suggest: "steps", fixedMinutes: 1440, showNotes: true, reverse: true,
+    newPerDay: 999, order: "shuffled", suggest: "steps", fixedMinutes: 1440, showNotes: true, reverse: true,
     includeLessCommon: true, skipSheet: false, remind: true, remindFrom: 540, remindUntil: 1320,
     remindEveryMin: 60, launchAtLogin: false,
   } as Settings,
@@ -134,7 +134,7 @@ function sessionView(): SessionView | null {
   const it = s.current;
   if (it.kind === "note") {
     const n = noteById.get(it.id)!;
-    v.item = { kind: "note", id: n.id, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false };
+    v.item = { kind: "note", id: n.id, topic: n.topic, topicName: deck.topics.find((t) => t.id === n.topic)!.name, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false };
     v.chips = chips("note");
     v.suggested = 0;
     return v;
@@ -142,7 +142,8 @@ function sessionView(): SessionView | null {
   const c = cardById.get(it.id)!;
   const q = s.q!;
   v.item = {
-    kind: "card", id: c.id, key: `${c.id}#${s.shown}`, reverse: q.reverse,
+    kind: "card", id: c.id, topic: c.topic, topicName: deck.topics.find((t) => t.id === c.topic)!.name,
+    key: `${c.id}#${s.shown}`, reverse: q.reverse,
     stem: q.reverse ? "What does this formula give?" : c.q, formula: q.reverse ? c.a : "", body: "",
     fig: q.reverse ? "" : c.fig, options: q.options, sheet: c.sheet,
   };
@@ -175,6 +176,10 @@ function today() {
     nextDueAt: due === 0 && future.length ? Math.min(...future) : 0,
     firstRun: ![...st.cards.values()].some((c) => c.seen > 0),
     canAhead: [...st.cards.values()].some((c) => c.dueAt > 0 && !c.aside),
+    known: deck.cards.filter((c) => status(st.cards.get(c.id)) === "known").length,
+    learning: deck.cards.filter((c) => status(st.cards.get(c.id)) === "learning").length,
+    trouble: deck.cards.filter((c) => status(st.cards.get(c.id)) === "trouble").length,
+    new: deck.cards.filter((c) => status(st.cards.get(c.id)) === "new").length,
     topics,
   };
 }
@@ -185,10 +190,16 @@ function snapshot(): Snapshot {
     now: now(), today: t, session: sessionView(), settings: { ...st.settings },
     system: { version: "1.0.0-mock", installed: false, dry: true, notifications: false, launchAtLogin: st.settings.launchAtLogin, dataDir: "~/Library/Application Support/Formulix" },
     tray: { text: t.due ? String(t.due) : "", glyph: t.due ? "filled" : "empty", status: "" },
+    reminder: !st.settings.remind
+      ? { status: "off", nextAt: 0, snoozedUntil: 0 }
+      : snoozedUntil > now()
+        ? { status: "snoozed", nextAt: 0, snoozedUntil }
+        : { status: "scheduled", nextAt: now() + 47 * MIN, snoozedUntil: 0 },
     notice: params.get("notice") === "1" ? "Saved progress could not be read. A copy was kept." : "",
   };
 }
 
+let snoozedUntil = 0;
 const ok = <T,>(v: T) => Promise.resolve(JSON.parse(JSON.stringify(v)) as T);
 
 export const service = {
@@ -196,7 +207,9 @@ export const service = {
   StartSession(scope: string, mode: string) {
     const inScope = (c: Card) => !scope || c.topic === scope;
     let queue: Item[];
-    if (mode === "ahead") {
+    if (mode === "all") {
+      queue = shuffle(deck.cards.filter((c) => inScope(c) && eligible(c)).map((c) => ({ kind: "card" as const, id: c.id })));
+    } else if (mode === "ahead") {
       queue = deck.cards.filter((c) => inScope(c) && eligible(c) && (st.cards.get(c.id)?.dueAt ?? 0) > 0)
         .sort((a, b) => st.cards.get(a.id)!.dueAt - st.cards.get(b.id)!.dueAt).slice(0, 10)
         .map((c) => ({ kind: "card" as const, id: c.id }));
@@ -218,7 +231,7 @@ export const service = {
     }
     if (!queue.length) return Promise.reject(new Error("nothing to study right now"));
     st.session = {
-      scope, name: scope ? deck.topics.find((t) => t.id === scope)!.name : "All topics", queue, current: null, q: null,
+      scope, name: scope ? deck.topics.find((t) => t.id === scope)!.name : mode === "all" ? "Every formula" : "All topics", queue, current: null, q: null,
       chosen: -1, results: [], answered: 0, right: 0, missed: [], shown: 0, ended: false, undo: null,
     };
     advance();
@@ -313,6 +326,18 @@ export const service = {
     return ok(snapshot());
   },
   RequestNotifications: () => Promise.resolve(false),
+  Snooze(minutes: number) {
+    snoozedUntil = now() + minutes * MIN;
+    return ok(snapshot());
+  },
+  Resume() {
+    snoozedUntil = 0;
+    return ok(snapshot());
+  },
+  TestReminder: () => Promise.resolve(),
+  OpenMain: () => Promise.resolve(),
+  HidePopover: () => Promise.resolve(),
+  Quit: () => Promise.resolve(),
   OpenDataFolder: () => Promise.resolve(),
 };
 

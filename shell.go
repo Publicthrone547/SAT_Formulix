@@ -34,11 +34,12 @@ type Shell struct {
 	notice string          // guarded by mu
 	rng    *rand.Rand      // guarded by mu
 
-	app   *application.App
-	tray  *application.SystemTray
-	menu  *trayMenu
-	main  *application.WebviewWindow
-	notes *notifications.NotificationService
+	app     *application.App
+	tray    *application.SystemTray
+	menu    *trayMenu
+	main    *application.WebviewWindow
+	popover *application.WebviewWindow
+	notes   *notifications.NotificationService
 
 	viewMu   sync.Mutex
 	lastSnap core.Snapshot
@@ -231,18 +232,40 @@ func (s *Shell) openMain() {
 	activateApp()
 }
 
-// toggleMain is the left click on the menu bar item.
-func (s *Shell) toggleMain() {
-	if s.main != nil && s.main.IsVisible() && s.main.IsFocused() {
-		s.main.Hide()
-		return
+// hidePopover closes the menu bar panel.
+func (s *Shell) hidePopover() {
+	if s.popover != nil && s.popover.IsVisible() {
+		s.popover.Hide()
 	}
-	s.openMain()
+}
+
+// resume ends a snooze.
+func (s *Shell) resume() core.Snapshot {
+	snap, _ := s.do("resume reminders", func(st *core.State, now time.Time) ([]core.Action, error) {
+		st.SnoozedUntil = 0
+		return nil, nil
+	})
+	s.kickTick()
+	return snap
+}
+
+// testReminder sends a reminder now, so the owner can see one arrive. It
+// does not count as a reminder.
+func (s *Shell) testReminder() {
+	snap := s.Snapshot()
+	title, body := core.DueTitle(snap.Today.Due), "This is how a reminder looks."
+	if snap.Today.Due == 0 {
+		title = "Formulix reminders work"
+		body = "You will get one like this when formulas are due."
+	}
+	log.Printf("test reminder")
+	s.sendReminder(core.Action{Kind: "remind", Title: title, Body: body})
 }
 
 // studyNow opens the window on a session over all topics (menu bar and
 // notification).
 func (s *Shell) studyNow(source string) {
+	s.hidePopover()
 	if snap := s.current(); snap.Session == nil || snap.Session.Ended != nil {
 		_, _ = s.startSession("", "due", source)
 	}
