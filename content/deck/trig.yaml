@@ -1,0 +1,194 @@
+- {id: sin, tier: A, fig: right-tri-trig,
+   q: '$\sin\theta$ in a right triangle',
+   t: 'Sine',
+   a: '$\dfrac{\text{opposite}}{\text{hypotenuse}}$',
+   x: ['$\dfrac{\text{adjacent}}{\text{hypotenuse}}$', '$\dfrac{\text{opposite}}{\text{adjacent}}$', '$\dfrac{\text{hypotenuse}}{\text{opposite}}$', '$\dfrac{\text{adjacent}}{\text{opposite}}$']}
+- {id: cos, tier: A, fig: right-tri-trig,
+   q: '$\cos\theta$ in a right triangle',
+   t: 'Cosine',
+   a: '$\dfrac{\text{adjacent}}{\text{hypotenuse}}$',
+   x: ['$\dfrac{\text{opposite}}{\text{hypotenuse}}$', '$\dfrac{\text{opposite}}{\text{adjacent}}$', '$\dfrac{\text{hypotenuse}}{\text{adjacent}}$', '$\dfrac{\text{adjacent}}{\text{opposite}}$']}
+- {id: tan, tier: A, fig: right-tri-trig,
+   q: '$\tan\theta$ in a right triangle',
+   t: 'Tangent',
+   a: '$\dfrac{\text{opposite}}{\text{adjacent}}$',
+   x: ['$\dfrac{\text{adjacent}}{\text{opposite}}$', '$\dfrac{\text{opposite}}{\text{hypotenuse}}$', '$\dfrac{\text{adjacent}}{\text{hypotenuse}}$', '$\dfrac{\text{hypotenuse}}{\text{opposite}}$']}
+- {id: tan-ratio, tier: B,
+   q: '$\tan\theta$ written with $\sin\theta$ and $\cos\theta$',
+   t: 'Tangent from sine and cosine',
+   a: '$\dfrac{\sin\theta}{\cos\theta}$',
+   x: ['$\dfrac{\cos\theta}{\sin\theta}$', '$\sin\theta\cos\theta$', '$\sin\theta+\cos\theta$', '$\dfrac{1}{\sin\theta\cos\theta}$']}
+- {id: find-hyp-sin, tier: A,
+   q: 'In a right triangle, the side opposite angle $\theta$ is $a$. The hypotenuse is',
+   t: 'Hypotenuse from the opposite side',
+   a: '$\dfrac{a}{\sin\theta}$',
+   x: ['$a\sin\theta$', '$\dfrac{a}{\cos\theta}$', '$a\cos\theta$', '$\dfrac{\sin\theta}{a}$']}
+- {id: find-opp-sin, tier: A,
+   q: 'In a right triangle the hypotenuse is $c$. The side opposite angle $\theta$ is',
+   t: 'Opposite side from the hypotenuse',
+   a: '$c\sin\theta$',
+   x: ['$c\cos\theta$', '$\dfrac{c}{\sin\theta}$', '$\dfrac{c}{\cos\theta}$', '$c\tan\theta$']}
+- {id: find-opp-tan, tier: A,
+   q: 'In a right triangle, the leg next to angle $\theta$ is $b$. The side opposite $\theta$ is',
+   t: 'Opposite side from the adjacent leg',
+   a: '$b\tan\theta$',
+   x: ['$\dfrac{b}{\tan\theta}$', '$b\sin\theta$', '$b\cos\theta$', '$\dfrac{b}{\cos\theta}$']}
+- {id: trig-build, tier: A,
+   q: 'For an acute angle, $\sin\theta=\tfrac{3}{5}$. Then $\cos\theta$ is',
+   t: 'Cosine from sine',
+   a: '$\dfrac{4}{5}$',
+   x: ['$\dfrac{3}{4}$', '$\dfrac{2}{5}$', '$\dfrac{5}{3}$', '$\dfrac{4}{3}$'],
+   why: 'Draw the triangle: opposite 3, hypotenuse 5, so the adjacent side is 4.'}
+- {id: cofn, tier: A,
+   q: '$\sin x^\circ$ equals',
+   t: 'Sine as a cosine',
+   a: '$\cos(90^\circ-x^\circ)$',
+   x: ['$\cos x^\circ$', '$\sin(90^\circ-x^\circ)$', '$\cos(180^\circ-x^\circ)$', '$1-\cos x^\circ$']}
+- {id: cofn-sum, tier: A,
+   q: 'For acute angles, $\sin a^\circ=\cos b^\circ$ means',
+   t: 'When a sine equals a cosine',
+   a: '$a+b=90$',
+   x: ['$a=b$', '$a+b=180$', '$a-b=90$', '$ab=90$']}
+- {id: cofn-tri, tier: A,
+   q: 'Triangle $ABC$ has a right angle at $C$. $\sin A$ equals',
+   t: 'Sine and cosine of the two acute angles',
+   a: '$\cos B$',
+   x: ['$\sin B$', '$\cos A$', '$\tan B$', '$1-\cos B$'],
+   why: 'The side opposite $A$ is the side next to $B$.'}
+- {id: sin-equal, tier: B,
+   q: 'For acute angles, $\sin X=\sin Y$ means',
+   t: 'When two sines are equal',
+   a: '$X=Y$',
+   x: ['$X+Y=90^\circ$', '$X+Y=180^\circ$', '$X=2Y$']}
+- {id: trig-similar, tier: A,
+   q: 'Two right triangles are similar. Matching angles have',
+   t: 'Trig ratios in similar triangles',
+   a: 'the same sine, cosine and tangent',
+   x: ['sines multiplied by the scale factor', 'sines divided by the scale factor', 'the same tangent but different sines']}
+- {id: pyth-id, tier: B,
+   q: '$\sin^2\theta+\cos^2\theta$ equals',
+   t: 'Sine squared plus cosine squared',
+   a: '$1$',
+   x: ['$0$', '$2$', '$\tan^2\theta$', '$\dfrac{1}{2}$']}
+- {id: area-sin, tier: B,
+   q: 'Area of a triangle with sides $a$ and $b$ and the angle $C$ between them',
+   t: 'Area of a triangle from two sides and an angle',
+   a: '$\tfrac{1}{2}ab\sin C$',
+   x: ['$ab\sin C$', '$\tfrac{1}{2}ab\cos C$', '$\tfrac{1}{2}ab\tan C$', '$\tfrac{1}{2}ab$']}
+- {id: ramp, tier: B,
+   q: 'A ramp must have $\tan\theta\le\tfrac{1}{12}$. For a rise of $h$, the horizontal run must be',
+   t: 'A ramp with a limit on its tangent',
+   a: 'at least $12h$',
+   x: ['at most $12h$', 'at least $\tfrac{h}{12}$', 'exactly $12h$'],
+   why: 'The tangent is rise over run. A smaller tangent needs a longer run.'}
+- {id: deg-rad, tier: A,
+   q: 'To change degrees to radians, multiply by',
+   t: 'Degrees to radians',
+   a: '$\dfrac{\pi}{180}$',
+   x: ['$\dfrac{180}{\pi}$', '$\dfrac{\pi}{360}$', '$\dfrac{\pi}{90}$', '$2\pi$']}
+- {id: rad-deg, tier: A,
+   q: 'To change radians to degrees, multiply by',
+   t: 'Radians to degrees',
+   a: '$\dfrac{180}{\pi}$',
+   x: ['$\dfrac{\pi}{180}$', '$\dfrac{360}{\pi}$', '$\dfrac{90}{\pi}$', '$180\pi$']}
+- {id: pi-180, tier: A, sheet: true,
+   q: '$\pi$ radians is',
+   t: 'Pi radians in degrees',
+   a: '$180^\circ$',
+   x: ['$90^\circ$', '$360^\circ$', '$3.14^\circ$']}
+- {id: rad-30, tier: B,
+   q: '$\tfrac{\pi}{6}$ radians is',
+   t: 'Pi over 6 in degrees',
+   a: '$30^\circ$',
+   x: ['$60^\circ$', '$45^\circ$', '$15^\circ$']}
+- {id: rad-45, tier: B,
+   q: '$\tfrac{\pi}{4}$ radians is',
+   t: 'Pi over 4 in degrees',
+   a: '$45^\circ$',
+   x: ['$30^\circ$', '$60^\circ$', '$90^\circ$']}
+- {id: rad-60, tier: B,
+   q: '$\tfrac{\pi}{3}$ radians is',
+   t: 'Pi over 3 in degrees',
+   a: '$60^\circ$',
+   x: ['$30^\circ$', '$45^\circ$', '$120^\circ$']}
+- {id: sin-30, tier: A,
+   q: '$\sin 30^\circ$',
+   t: 'Sine of 30 degrees',
+   a: '$\dfrac{1}{2}$',
+   x: ['$\dfrac{\sqrt{3}}{2}$', '$\dfrac{\sqrt{2}}{2}$', '$\dfrac{\sqrt{3}}{3}$']}
+- {id: cos-30, tier: B,
+   q: '$\cos 30^\circ$',
+   t: 'Cosine of 30 degrees',
+   a: '$\dfrac{\sqrt{3}}{2}$',
+   x: ['$\dfrac{1}{2}$', '$\dfrac{\sqrt{2}}{2}$', '$\sqrt{3}$']}
+- {id: tan-30, tier: B,
+   q: '$\tan 30^\circ$',
+   t: 'Tangent of 30 degrees',
+   a: '$\dfrac{\sqrt{3}}{3}$',
+   x: ['$\sqrt{3}$', '$\dfrac{1}{2}$', '$\dfrac{\sqrt{3}}{2}$']}
+- {id: sin-45, tier: B,
+   q: '$\sin 45^\circ$ and $\cos 45^\circ$ are both',
+   t: 'Sine and cosine of 45 degrees',
+   a: '$\dfrac{\sqrt{2}}{2}$',
+   x: ['$\dfrac{1}{2}$', '$\dfrac{\sqrt{3}}{2}$', '$1$']}
+- {id: sin-60, tier: B,
+   q: '$\sin 60^\circ$',
+   t: 'Sine of 60 degrees',
+   a: '$\dfrac{\sqrt{3}}{2}$',
+   x: ['$\dfrac{1}{2}$', '$\dfrac{\sqrt{2}}{2}$', '$\sqrt{3}$']}
+- {id: cos-60, tier: B,
+   q: '$\cos 60^\circ$',
+   t: 'Cosine of 60 degrees',
+   a: '$\dfrac{1}{2}$',
+   x: ['$\dfrac{\sqrt{3}}{2}$', '$\dfrac{\sqrt{2}}{2}$', '$\dfrac{\sqrt{3}}{3}$']}
+- {id: tan-60, tier: B,
+   q: '$\tan 60^\circ$',
+   t: 'Tangent of 60 degrees',
+   a: '$\sqrt{3}$',
+   x: ['$\dfrac{\sqrt{3}}{3}$', '$\dfrac{\sqrt{3}}{2}$', '$2$']}
+- {id: quad-2, tier: B,
+   q: 'For an angle between $90^\circ$ and $180^\circ$',
+   t: 'Signs in the second quadrant',
+   a: 'sine is positive and cosine is negative',
+   x: ['sine and cosine are both positive', 'sine and cosine are both negative', 'sine is negative and cosine is positive']}
+- {id: quad-3, tier: B,
+   q: 'For an angle between $180^\circ$ and $270^\circ$',
+   t: 'Signs in the third quadrant',
+   a: 'sine and cosine are both negative',
+   x: ['sine and cosine are both positive', 'sine is positive and cosine is negative', 'sine is negative and cosine is positive']}
+- {id: quad-4, tier: B,
+   q: 'For an angle between $270^\circ$ and $360^\circ$',
+   t: 'Signs in the fourth quadrant',
+   a: 'sine is negative and cosine is positive',
+   x: ['sine and cosine are both positive', 'sine and cosine are both negative', 'sine is positive and cosine is negative']}
+- {id: cos-135, tier: B,
+   q: '$\cos\tfrac{3\pi}{4}$',
+   t: 'Cosine of 3 pi over 4',
+   a: '$-\dfrac{\sqrt{2}}{2}$',
+   x: ['$\dfrac{\sqrt{2}}{2}$', '$-\dfrac{1}{2}$', '$-\dfrac{\sqrt{3}}{2}$'],
+   why: '$\tfrac{3\pi}{4}$ is $135^\circ$: the reference angle is $45^\circ$, and cosine is negative in the second quadrant.'}
+- {id: unit-point, tier: B,
+   q: 'The point on the unit circle at angle $\theta$ is',
+   t: 'A point on the unit circle',
+   a: '$(\cos\theta,\ \sin\theta)$',
+   x: ['$(\sin\theta,\ \cos\theta)$', '$(\cos\theta,\ \tan\theta)$', '$(\tan\theta,\ 1)$']}
+- {id: full-turn, tier: B,
+   q: 'Adding $2\pi$ to an angle',
+   t: 'Adding a full turn',
+   a: 'leaves its sine, cosine and tangent unchanged',
+   x: ['changes the sign of its sine and cosine', 'swaps its sine and cosine', 'doubles its sine and cosine']}
+- {id: tan-period, tier: B,
+   q: '$\tan(\theta+\pi)$ equals',
+   t: 'Adding pi inside a tangent',
+   a: '$\tan\theta$',
+   x: ['$-\tan\theta$', '$\dfrac{1}{\tan\theta}$', '$\tan\theta+\pi$']}
+- {id: sin-npi, tier: B,
+   q: '$\sin(n\pi)$ for a whole number $n$',
+   t: 'Sine of a multiple of pi',
+   a: '$0$',
+   x: ['$1$', '$-1$', '$\dfrac{1}{2}$']}
+- {id: minus-one-point, tier: B,
+   q: 'On the unit circle, the angle from $(1,0)$ to $(-1,0)$ is',
+   t: 'The angle to the point (-1, 0)',
+   a: 'an odd multiple of $\pi$',
+   x: ['an even multiple of $\pi$', 'an odd multiple of $\tfrac{\pi}{2}$', 'a multiple of $2\pi$']}

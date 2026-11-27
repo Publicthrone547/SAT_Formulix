@@ -1,0 +1,110 @@
+- {id: ceq-standard, tier: A,
+   q: 'Equation of a circle with center $(h,k)$ and radius $r$',
+   t: 'Equation of a circle',
+   a: '$(x-h)^2+(y-k)^2=r^2$',
+   x: ['$(x+h)^2+(y+k)^2=r^2$', '$(x-h)^2+(y-k)^2=r$', '$(x-h)^2-(y-k)^2=r^2$', '$(x-h)+(y-k)=r^2$']}
+- {id: ceq-center, tier: A,
+   q: 'Center of the circle $(x+3)^2+(y-5)^2=49$',
+   t: 'Reading the center',
+   a: '$(-3,\ 5)$',
+   x: ['$(3,\ -5)$', '$(3,\ 5)$', '$(-3,\ -5)$'],
+   why: 'The signs flip: $(x+3)^2$ is $(x-(-3))^2$.'}
+- {id: ceq-radius, tier: A,
+   q: 'Radius of the circle $(x-2)^2+(y+1)^2=49$',
+   t: 'Reading the radius',
+   a: '$7$',
+   x: ['$49$', '$24.5$', '$\sqrt{7}$'],
+   why: 'The right side is $r^2$.'}
+- {id: ceq-r-squared, tier: A,
+   q: 'A circle has radius $8k$. The right side of its equation is',
+   t: 'Right side for a radius of 8k',
+   a: '$64k^2$',
+   x: ['$8k$', '$64k$', '$8k^2$', '$16k^2$']}
+- {id: ceq-double, tier: A,
+   q: 'The radius of a circle is doubled. The right side of its equation is multiplied by',
+   t: 'Doubling the radius',
+   a: '$4$',
+   x: ['$2$', '$8$', '$16$']}
+- {id: ceq-plus, tier: B,
+   q: 'The radius of a circle grows from $r$ to $r+2$. The right side of its equation becomes',
+   t: 'Adding 2 to the radius',
+   a: '$(r+2)^2$',
+   x: ['$r^2+2$', '$r^2+4$', '$4r^2$']}
+- {id: ceq-shift-x, tier: A,
+   q: 'A circle is moved 4 units to the right. In its equation, $(x-7)^2$ becomes',
+   t: 'Moving a circle to the right',
+   a: '$(x-11)^2$',
+   x: ['$(x-3)^2$', '$(x-7)^2+4$', '$(x+11)^2$'],
+   why: 'The center moves from $x=7$ to $x=11$.'}
+- {id: ceq-shift-y, tier: A,
+   q: 'A circle is moved 4 units down. In its equation, $(y+3)^2$ becomes',
+   t: 'Moving a circle down',
+   a: '$(y+7)^2$',
+   x: ['$(y-1)^2$', '$(y+3)^2-4$', '$(y-7)^2$'],
+   why: 'The center moves from $y=-3$ to $y=-7$.'}
+- {id: ceq-shift-r, tier: A,
+   q: 'Moving a circle without resizing it changes',
+   t: 'What a shift changes',
+   a: 'the center only',
+   x: ['the radius only', 'the center and the radius', 'the right side of the equation']}
+- {id: ceq-reflect, tier: B,
+   q: 'The circles $(x-9)^2+(y-p)^2=24$ and $(x+9)^2+(y-p)^2=24$ are reflections of each other across',
+   t: 'Two circles with opposite x in the center',
+   a: 'the $y$-axis',
+   x: ['the $x$-axis', 'the line $y=x$', 'the origin']}
+- {id: ceq-point-r, tier: A,
+   q: 'A circle has center $(h,k)$ and passes through $(x_1,y_1)$. Its $r^2$ is',
+   t: 'Radius squared from the center and a point',
+   a: '$(x_1-h)^2+(y_1-k)^2$',
+   x: ['$(x_1+h)^2+(y_1+k)^2$', '$(x_1-h)+(y_1-k)$', '$\sqrt{(x_1-h)^2+(y_1-k)^2}$']}
+- {id: ceq-x-range, tier: A,
+   q: 'On the circle $(x-h)^2+(y-k)^2=r^2$, the $x$-coordinates of its points run',
+   t: 'Possible x-coordinates on a circle',
+   a: 'from $h-r$ to $h+r$',
+   x: ['from $-r$ to $r$', 'from $h$ to $h+r$', 'from $k-r$ to $k+r$']}
+- {id: ceq-diameter-ends, tier: A,
+   q: 'The two ends of a diameter are given. The center of the circle is',
+   t: 'Center from the ends of a diameter',
+   a: 'the midpoint of the two ends',
+   x: ['either end', 'the origin', 'the sum of the two ends']}
+- {id: midpoint, tier: B,
+   q: 'Midpoint of $(x_1,y_1)$ and $(x_2,y_2)$',
+   t: 'Midpoint',
+   a: '$\left(\dfrac{x_1+x_2}{2},\ \dfrac{y_1+y_2}{2}\right)$',
+   x: ['$\left(\dfrac{x_2-x_1}{2},\ \dfrac{y_2-y_1}{2}\right)$', '$(x_1+x_2,\ y_1+y_2)$', '$\left(\dfrac{x_1+y_1}{2},\ \dfrac{x_2+y_2}{2}\right)$']}
+- {id: distance, tier: B,
+   q: 'Distance between $(x_1,y_1)$ and $(x_2,y_2)$',
+   t: 'Distance between two points',
+   a: '$\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$',
+   x: ['$(x_2-x_1)^2+(y_2-y_1)^2$', '$\sqrt{(x_2-x_1)^2-(y_2-y_1)^2}$', '$|x_2-x_1|+|y_2-y_1|$', '$\sqrt{(x_2+x_1)^2+(y_2+y_1)^2}$']}
+- {id: ceq-general-center, tier: A,
+   q: 'Center of the circle $x^2+y^2+Dx+Ey+F=0$',
+   t: 'Center from the expanded equation',
+   a: '$\left(-\dfrac{D}{2},\ -\dfrac{E}{2}\right)$',
+   x: ['$\left(\dfrac{D}{2},\ \dfrac{E}{2}\right)$', '$(-D,\ -E)$', '$(D,\ E)$', '$(-2D,\ -2E)$']}
+- {id: ceq-general-r, tier: A,
+   q: 'For the circle $x^2+y^2+Dx+Ey+F=0$, $r^2$ is',
+   t: 'Radius squared from the expanded equation',
+   a: '$\left(\dfrac{D}{2}\right)^2+\left(\dfrac{E}{2}\right)^2-F$',
+   x: ['$\left(\dfrac{D}{2}\right)^2+\left(\dfrac{E}{2}\right)^2+F$', '$D^2+E^2-F$', '$-F$', '$\dfrac{D^2+E^2}{2}-F$']}
+- {id: ceq-complete, tier: A,
+   q: 'To complete the square for $x^2-6x$, add',
+   t: 'Completing the square',
+   a: '$9$',
+   x: ['$3$', '$6$', '$36$'],
+   why: 'Half of $-6$ is $-3$, and its square is 9: $x^2-6x+9=(x-3)^2$. Add the same number to the other side.'}
+- {id: ceq-coef, tier: B,
+   q: 'A circle is given as $2x^2+2y^2+\dots=0$. The first step is to',
+   t: 'A coefficient in front of the squares',
+   a: 'divide every term by 2',
+   x: ['complete the square straight away', 'take the square root of both sides', 'move the 2 to the right side']}
+- {id: ceq-origin, tier: B,
+   q: 'A circle with center $(h,k)$ and radius $r$ passes through the origin exactly when',
+   t: 'A circle through the origin',
+   a: '$h^2+k^2=r^2$',
+   x: ['$h=k$', '$h+k=r$', '$hk=r^2$']}
+- {id: ceq-c, tier: B,
+   q: 'The circle $(x-h)^2+(y-k)^2=r^2$ is rewritten as $x^2+y^2+ax+by+c=0$. Then $c$ is',
+   t: 'The constant of the expanded equation',
+   a: '$h^2+k^2-r^2$',
+   x: ['$r^2-h^2-k^2$', '$-r^2$', '$h^2+k^2+r^2$']}

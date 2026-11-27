@@ -1,0 +1,60 @@
+- {id: sim-aa, tier: A,
+   q: 'The least you need to prove that two triangles are similar',
+   t: 'Proving triangles similar',
+   a: 'two pairs of equal angles',
+   x: ['one pair of equal angles', 'two pairs of sides in the same ratio', 'all three pairs of angles and one pair of sides'],
+   why: 'Two equal angles force the third to be equal as well. Nothing more is needed.'}
+- {id: sim-sas, tier: A,
+   q: 'Two triangles have one pair of equal angles. They are similar if',
+   t: 'Similar from one angle and two sides',
+   a: 'the two sides that form that angle are in the same ratio in both triangles',
+   x: ['one side next to the angle and the side opposite it are in the same ratio', 'the sides opposite that angle are in the same ratio', 'the two triangles have the same perimeter'],
+   why: 'The equal angle must sit between the two proportional sides.'}
+- {id: sim-order, tier: A,
+   q: 'Triangle $ABC$ is similar to triangle $XYZ$, in that order. Side $BC$ matches',
+   t: 'Matching sides of similar triangles',
+   a: '$YZ$',
+   x: ['$XY$', '$XZ$', 'the longest side of $XYZ$']}
+- {id: sim-ratio, tier: A,
+   q: 'Triangle $ABC$ is similar to triangle $DEF$. Which is true?',
+   t: 'Side ratios of similar triangles',
+   a: '$\dfrac{AB}{DE}=\dfrac{BC}{EF}=\dfrac{AC}{DF}$',
+   x: ['$\dfrac{AB}{EF}=\dfrac{BC}{DF}=\dfrac{AC}{DE}$', '$AB=DE$', '$AB+DE=BC+EF$']}
+- {id: sim-angle, tier: A,
+   q: 'Triangle $XYZ$ is similar to triangle $ABC$, and each side of $XYZ$ is $k$ times as long. Angle $Y$ is',
+   t: 'Angles of similar triangles',
+   a: 'equal to angle $B$',
+   x: ['$k$ times angle $B$', 'angle $B$ divided by $k$', '$180^\circ$ minus angle $B$'],
+   why: 'A scale factor changes side lengths only. Angles stay the same.'}
+- {id: sim-parallel, tier: A, fig: tri-parallel,
+   q: 'In triangle $ABC$, point $D$ is on $AB$, point $E$ is on $BC$, and $DE$ is parallel to $AC$. Which is true?',
+   t: 'A line parallel to a side of a triangle',
+   a: '$\dfrac{BD}{BA}=\dfrac{BE}{BC}=\dfrac{DE}{AC}$',
+   x: ['$\dfrac{BD}{DA}=\dfrac{DE}{AC}$', '$\dfrac{BD}{BA}=\dfrac{AC}{DE}$', '$\dfrac{BD}{BE}=\dfrac{DE}{AC}$'],
+   why: 'Triangle $BDE$ is similar to triangle $BAC$. Compare $BD$ with the whole side $BA$, not with the piece $DA$.'}
+- {id: midsegment, tier: B,
+   q: 'A segment joins the midpoints of two sides of a triangle. It is',
+   t: 'Segment joining two midpoints',
+   a: 'parallel to the third side and half as long',
+   x: ['parallel to the third side and equally long', 'perpendicular to the third side', 'parallel to the third side and one third as long']}
+- {id: hourglass, tier: A, fig: hourglass,
+   q: 'Segments $LQ$ and $MP$ cross at $R$, and $LM$ is parallel to $PQ$. Which is true?',
+   t: 'Two crossing segments between parallel lines',
+   a: '$\dfrac{MR}{PR}=\dfrac{LR}{QR}=\dfrac{LM}{QP}$',
+   x: ['$\dfrac{MR}{QR}=\dfrac{LR}{PR}$', '$MR=PR$ and $LR=QR$', '$\dfrac{MR}{PR}=\dfrac{QR}{LR}$'],
+   why: 'Triangles $LMR$ and $QPR$ are similar: equal vertical angles at $R$ and equal alternate interior angles. $L$ matches $Q$ and $M$ matches $P$.'}
+- {id: cong-not-ssa, tier: A,
+   q: 'Which is not enough to prove that two triangles are congruent?',
+   t: 'What does not prove congruence',
+   a: 'Two pairs of equal sides and a pair of equal angles that are not between them',
+   x: ['Three pairs of equal sides', 'Two pairs of equal sides and the equal angles between them', 'Two pairs of equal angles and one pair of matching sides']}
+- {id: cong-aaa, tier: A,
+   q: 'Two triangles have three pairs of equal angles. They are',
+   t: 'Three pairs of equal angles',
+   a: 'similar, but not necessarily congruent',
+   x: ['congruent', 'equal in area', 'equal in perimeter']}
+- {id: cong-match, tier: A,
+   q: 'Triangles $ABC$ and $DEF$ are congruent, with $A$ matching $D$ and $B$ matching $E$. Angle $F$ equals',
+   t: 'Matching angles of congruent triangles',
+   a: 'angle $C$',
+   x: ['angle $A$', 'angle $B$', '$180^\circ$ minus angle $C$']}

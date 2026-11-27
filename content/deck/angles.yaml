@@ -1,0 +1,90 @@
+- {id: tri-sum, tier: A, sheet: true,
+   q: 'The three angles of a triangle add to',
+   t: 'Angle sum of a triangle',
+   a: '$180^\circ$',
+   x: ['$90^\circ$', '$360^\circ$', '$270^\circ$']}
+- {id: right-acute, tier: A,
+   q: 'The two acute angles of a right triangle add to',
+   t: 'Acute angles of a right triangle',
+   a: '$90^\circ$',
+   x: ['$180^\circ$', '$45^\circ$', '$60^\circ$']}
+- {id: iso-base, tier: A,
+   q: 'An isosceles triangle has vertex angle $v$. Each base angle is',
+   t: 'Base angles of an isosceles triangle',
+   a: '$\dfrac{180^\circ-v}{2}$',
+   x: ['$180^\circ-v$', '$90^\circ-v$', '$\dfrac{v}{2}$', '$180^\circ-2v$']}
+- {id: iso-converse, tier: A,
+   q: 'A triangle has two equal angles. Then',
+   t: 'Two equal angles in a triangle',
+   a: 'the sides opposite those angles are equal',
+   x: ['all three sides are equal', 'the third angle is $60^\circ$', 'the triangle has a right angle'],
+   why: 'Equal angles sit opposite equal sides, and the other way round. This is what proves a triangle isosceles.'}
+- {id: equi-angle, tier: B,
+   q: 'All three sides of a triangle are equal. Each angle is',
+   t: 'Angles of an equilateral triangle',
+   a: '$60^\circ$',
+   x: ['$45^\circ$', '$90^\circ$', '$30^\circ$']}
+- {id: linear-pair, tier: A,
+   q: 'Two angles that together form a straight line add to',
+   t: 'Angles on a straight line',
+   a: '$180^\circ$',
+   x: ['$90^\circ$', '$360^\circ$', '$120^\circ$']}
+- {id: vertical, tier: A,
+   q: 'Two lines cross. The angles opposite each other are',
+   t: 'Vertical angles',
+   a: 'equal',
+   x: ['supplementary: they add to $180^\circ$', 'complementary: they add to $90^\circ$', 'unrelated']}
+- {id: par-corr, tier: A, fig: parallel-corr,
+   q: 'A line crosses two parallel lines. Corresponding angles are',
+   t: 'Corresponding angles',
+   a: 'equal',
+   x: ['supplementary: they add to $180^\circ$', 'complementary: they add to $90^\circ$', 'unrelated']}
+- {id: par-alt, tier: A, fig: parallel-alt,
+   q: 'A line crosses two parallel lines. Alternate interior angles are',
+   t: 'Alternate interior angles',
+   a: 'equal',
+   x: ['supplementary: they add to $180^\circ$', 'complementary: they add to $90^\circ$', 'unrelated']}
+- {id: par-same, tier: A, fig: parallel-same,
+   q: 'A line crosses two parallel lines. Same-side interior angles',
+   t: 'Same-side interior angles',
+   a: 'add to $180^\circ$',
+   x: ['are equal', 'add to $90^\circ$', 'add to $360^\circ$']}
+- {id: par-two-sizes, tier: A,
+   q: 'A line crosses two parallel lines at a slant. An acute angle plus an obtuse angle in the figure is',
+   t: 'Acute plus obtuse on parallel lines',
+   a: '$180^\circ$',
+   x: ['$90^\circ$', '$360^\circ$', 'different for each pair'],
+   why: 'There are only two angle sizes. All acute angles are equal, all obtuse angles are equal, and the two sizes add to $180^\circ$.'}
+- {id: par-prove, tier: A,
+   q: 'Which fact proves that two lines crossed by a third line are parallel?',
+   t: 'Proving lines parallel',
+   a: 'A pair of corresponding angles are equal',
+   x: ['A pair of vertical angles are equal', 'Two angles that form a straight line add to $180^\circ$', 'The crossing line is not perpendicular to them'],
+   why: 'Equal corresponding angles or equal alternate interior angles prove it. Vertical angles and straight-line pairs are true for any lines.'}
+- {id: ext-angle, tier: B,
+   q: 'An exterior angle of a triangle equals',
+   t: 'Exterior angle of a triangle',
+   a: 'the sum of the two interior angles that are not next to it',
+   x: ['the interior angle next to it', 'half the sum of the other two interior angles', 'the difference of the other two interior angles']}
+- {id: poly-sum, tier: B,
+   q: 'Sum of the interior angles of a polygon with $n$ sides',
+   t: 'Angle sum of a polygon',
+   a: '$180^\circ(n-2)$',
+   x: ['$180^\circ n$', '$360^\circ(n-2)$', '$180^\circ(n-1)$', '$360^\circ$']}
+- {id: poly-each, tier: B,
+   q: 'A polygon has $n$ sides and all its angles are equal. Each angle is',
+   t: 'One angle of a polygon with equal angles',
+   a: '$\dfrac{180^\circ(n-2)}{n}$',
+   x: ['$\dfrac{360^\circ}{n}$', '$180^\circ(n-2)$', '$\dfrac{180^\circ n}{n-2}$', '$\dfrac{180^\circ(n-1)}{n}$']}
+- {id: tri-ineq, tier: A,
+   q: 'A triangle has sides $a$ and $b$. The third side $c$ must satisfy',
+   t: 'Triangle inequality',
+   a: '$|a-b| < c < a+b$',
+   x: ['$|a-b| \le c \le a+b$', '$c < a+b$, with no lower limit', '$a < c < b$', '$c > a+b$'],
+   why: 'The third side is strictly between the difference and the sum of the other two.'}
+- {id: perp-slopes, tier: A,
+   q: 'Two lines in the $xy$-plane are perpendicular. Their slopes satisfy',
+   t: 'Slopes of perpendicular lines',
+   a: '$m_1m_2=-1$',
+   x: ['$m_1=m_2$', '$m_1+m_2=0$', '$m_1m_2=1$', '$m_1+m_2=-1$'],
+   why: 'Each slope is the negative reciprocal of the other, like $\tfrac{2}{3}$ and $-\tfrac{3}{2}$.'}
