@@ -1,25 +1,38 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"log"
+	"math/rand/v2"
+	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
+
+	"github.com/Publicthrone547/SAT_Formulix/internal/core"
+	"github.com/Publicthrone547/SAT_Formulix/internal/deck"
+	"github.com/Publicthrone547/SAT_Formulix/internal/store"
 )
 
-// Snapshot is what the window renders (grows with the core).
-type Snapshot struct {
-	Version string `json:"version"`
-}
+// ErasePhrase is what Settings asks the owner to type before erasing.
+const ErasePhrase = "ERASE"
 
 // Shell is the only place where the core, the clock, storage and Wails meet.
 // Rule: never call a Wails API while holding mu.
 type Shell struct {
-	mu  sync.Mutex
-	env env
+	mu     sync.Mutex
+	st     *core.State
+	deck   *deck.Deck
+	store  *store.Store
+	env    env
+	sys    core.SystemView // guarded by mu
+	notice string          // guarded by mu
+	rng    *rand.Rand      // guarded by mu
 
 	app   *application.App
 	tray  *application.SystemTray
@@ -27,28 +40,189 @@ type Shell struct {
 	main  *application.WebviewWindow
 	notes *notifications.NotificationService
 
+	viewMu   sync.Mutex
+	lastSnap core.Snapshot
+
+	notifMu   sync.Mutex
+	delivered []string
+
 	started atomic.Bool
 	kick    chan struct{}
 }
 
+type cmdFn func(st *core.State, now time.Time) ([]core.Action, error)
+
 func newShell(notes *notifications.NotificationService, e env) (*Shell, error) {
-	return &Shell{env: e, notes: notes, kick: make(chan struct{}, 1)}, nil
+	d, err := deck.Load()
+	if err != nil {
+		return nil, err
+	}
+	dir, err := store.DefaultDir()
+	if err != nil {
+		return nil, err
+	}
+	stor, err := store.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	st, notice, err := stor.Load()
+	if err != nil {
+		return nil, err
+	}
+	s := &Shell{
+		st: st, deck: d, store: stor, env: e, notes: notes, notice: notice,
+		rng:  rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().Unix()))),
+		kick: make(chan struct{}, 1),
+	}
+	s.sys = core.SystemView{Version: version, Installed: e.installed, Dry: e.dry, DataDir: homeRel(dir)}
+	if err := s.store.Save(s.st); err != nil {
+		log.Printf("store save err=%q", err)
+	}
+	return s, nil
 }
 
-func (s *Shell) Snapshot() Snapshot { return Snapshot{Version: version} }
+// do runs a command under the lock, saves, then performs its actions and
+// pushes a snapshot.
+func (s *Shell) do(name string, fn cmdFn) (core.Snapshot, error) {
+	s.mu.Lock()
+	now := s.env.now()
+	acts, err := fn(s.st, now)
+	snap := s.snapshotLocked(now)
+	saveErr := s.store.Save(s.st)
+	s.mu.Unlock()
+	if saveErr != nil {
+		log.Printf("store save err=%q", saveErr)
+	}
+	if err != nil {
+		log.Printf("%s err=%q", name, err)
+	} else if name != "" {
+		log.Printf("%s", name)
+	}
+	s.perform(acts)
+	s.push(snap)
+	return snap, err
+}
 
+func (s *Shell) snapshotLocked(now time.Time) core.Snapshot {
+	snap := core.View(s.st, s.deck, now)
+	snap.System = s.sys
+	snap.Notice = s.notice
+	return snap
+}
+
+// Snapshot returns the current snapshot without changing anything.
+func (s *Shell) Snapshot() core.Snapshot {
+	s.mu.Lock()
+	snap := s.snapshotLocked(s.env.now())
+	s.mu.Unlock()
+	return snap
+}
+
+func (s *Shell) setSys(fn func(*core.SystemView)) {
+	s.mu.Lock()
+	fn(&s.sys)
+	s.mu.Unlock()
+}
+
+// push sends the snapshot to the window and updates the menu bar.
+func (s *Shell) push(snap core.Snapshot) {
+	s.viewMu.Lock()
+	s.lastSnap = snap
+	s.viewMu.Unlock()
+	if s.app == nil || !s.started.Load() {
+		return
+	}
+	s.app.Event.Emit("state", snap)
+	s.updateTray(snap)
+}
+
+func (s *Shell) current() core.Snapshot {
+	s.viewMu.Lock()
+	defer s.viewMu.Unlock()
+	return s.lastSnap
+}
+
+// start runs once the application is up.
 func (s *Shell) start() {
-	log.Printf("start version=%s installed=%v dry=%v background=%v", version, s.env.installed, s.env.dry, s.env.background)
+	log.Printf("start version=%s installed=%v dry=%v background=%v data=%s", version, s.env.installed, s.env.dry, s.env.background, s.store.Dir)
 	s.started.Store(true)
-	s.updateTray("empty", "")
+	s.setupNotifications()
+	s.syncAutostart()
+	s.push(s.Snapshot())
 	if !s.env.background {
 		s.openMain()
 	}
+	go s.loop()
+	if s.env.open != "" {
+		time.AfterFunc(2*time.Second, func() {
+			log.Printf("open %s", s.env.open)
+			s.openMain()
+		})
+	}
+	if s.env.script != "" {
+		go s.runScript(s.env.script)
+	}
 }
 
-func (s *Shell) refresh()  {}
-func (s *Shell) kickTick() {}
+// loop is the ticker.
+func (s *Shell) loop() {
+	t := time.NewTicker(s.env.tick)
+	defer t.Stop()
+	s.tick()
+	for {
+		select {
+		case <-t.C:
+		case <-s.kick:
+		}
+		s.tick()
+	}
+}
 
+func (s *Shell) tick() {
+	s.mu.Lock()
+	now := s.env.now()
+	acts, changed := core.Tick(s.st, s.deck, now)
+	snap := s.snapshotLocked(now)
+	var err error
+	if changed || len(acts) > 0 {
+		err = s.store.Save(s.st)
+	}
+	s.mu.Unlock()
+	if err != nil {
+		log.Printf("store save err=%q", err)
+	}
+	s.perform(acts)
+	if changed || len(acts) > 0 {
+		s.push(snap)
+	}
+}
+
+func (s *Shell) kickTick() {
+	select {
+	case s.kick <- struct{}{}:
+	default:
+	}
+}
+
+// perform carries out the actions a command or a tick returned.
+func (s *Shell) perform(acts []core.Action) {
+	for _, a := range acts {
+		switch a.Kind {
+		case "remind":
+			log.Printf("remind title=%q body=%q", a.Title, a.Body)
+			s.sendReminder(a)
+		case "clear":
+			s.clearReminders()
+		case "autostart":
+			go s.setLaunchAtLogin(a.On)
+		}
+	}
+}
+
+// refresh pushes a fresh snapshot, for example when the window gets focus.
+func (s *Shell) refresh() { s.push(s.Snapshot()) }
+
+// openMain shows the window and brings the app forward.
 func (s *Shell) openMain() {
 	if s.main == nil {
 		return
@@ -57,6 +231,7 @@ func (s *Shell) openMain() {
 	activateApp()
 }
 
+// toggleMain is the left click on the menu bar item.
 func (s *Shell) toggleMain() {
 	if s.main != nil && s.main.IsVisible() && s.main.IsFocused() {
 		s.main.Hide()
@@ -65,8 +240,165 @@ func (s *Shell) toggleMain() {
 	s.openMain()
 }
 
-func (s *Shell) shutdown() { log.Printf("shutdown") }
+// studyNow opens the window on a session over all topics (menu bar and
+// notification).
+func (s *Shell) studyNow(source string) {
+	if snap := s.current(); snap.Session == nil || snap.Session.Ended != nil {
+		_, _ = s.startSession("", "due", source)
+	}
+	s.openMain()
+}
 
-func (s *Shell) onNotificationResponse(r notifications.NotificationResult) {}
+func (s *Shell) shutdown() {
+	s.mu.Lock()
+	if err := s.store.Save(s.st); err != nil {
+		log.Printf("store save err=%q", err)
+	}
+	s.mu.Unlock()
+	log.Printf("shutdown")
+}
 
-var _ = time.Second
+// --- commands -------------------------------------------------------------
+
+func (s *Shell) startSession(scope, mode, source string) (core.Snapshot, error) {
+	var line string
+	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
+		acts, err := core.StartSession(st, s.deck, now, scope, mode, s.rng)
+		if err == nil {
+			line = fmt.Sprintf("study scope=%q mode=%s items=%d first=%s source=%s", scope, st.Session.Mode, len(st.Session.Queue)+1, currentID(st), source)
+			log.Print(line)
+		} else {
+			log.Printf("study scope=%q mode=%s err=%q", scope, mode, err)
+		}
+		return acts, err
+	})
+}
+
+func currentID(st *core.State) string {
+	if st.Session == nil || st.Session.Current == nil {
+		return "-"
+	}
+	return st.Session.Current.ID
+}
+
+func (s *Shell) answer(option int) (core.Snapshot, error) {
+	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
+		if err := core.Answer(st, option); err != nil {
+			log.Printf("answer option=%d err=%q", option+1, err)
+			return nil, err
+		}
+		q := st.Session.Q
+		log.Printf("answer card=%s option=%d correct=%v reverse=%v", st.Session.Current.ID, option+1, option == q.Right, q.Reverse)
+		return nil, nil
+	})
+}
+
+// answerRight answers the current card correctly (scripts only).
+func (s *Shell) answerRight() (core.Snapshot, error) {
+	s.mu.Lock()
+	right := -1
+	if ses := s.st.Session; ses != nil && ses.Q != nil {
+		right = ses.Q.Right
+	}
+	s.mu.Unlock()
+	return s.answer(right)
+}
+
+func (s *Shell) confirm(minutes int) (core.Snapshot, error) {
+	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
+		id := currentID(st)
+		kind := "card"
+		if st.Session != nil && st.Session.Current != nil {
+			kind = st.Session.Current.Kind
+		}
+		if err := core.Confirm(st, s.deck, now, minutes, s.rng); err != nil {
+			log.Printf("confirm %s=%s minutes=%d err=%q", kind, id, minutes, err)
+			return nil, err
+		}
+		due := "never"
+		if cs := st.Cards[id]; kind == "card" && cs != nil {
+			due = time.UnixMilli(cs.DueAt).Format("2006-01-02T15:04")
+		} else if ns := st.Notes[id]; kind == "note" && ns != nil && ns.DueAt > 0 {
+			due = time.UnixMilli(ns.DueAt).Format("2006-01-02T15:04")
+		}
+		log.Printf("confirm %s=%s minutes=%d due=%s next=%s", kind, id, minutes, due, currentID(st))
+		return nil, nil
+	})
+}
+
+func (s *Shell) undo() (core.Snapshot, error) {
+	return s.do("undo", func(st *core.State, now time.Time) ([]core.Action, error) { return nil, core.Undo(st) })
+}
+
+func (s *Shell) leave() core.Snapshot {
+	snap, _ := s.do("leave", func(st *core.State, now time.Time) ([]core.Action, error) {
+		core.Leave(st)
+		return nil, nil
+	})
+	return snap
+}
+
+func (s *Shell) library() []core.LibraryItem {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return core.Library(s.st, s.deck)
+}
+
+func (s *Shell) snooze(minutes int) core.Snapshot {
+	snap, _ := s.do("snooze minutes="+strconv.Itoa(minutes), func(st *core.State, now time.Time) ([]core.Action, error) {
+		core.Snooze(st, now, minutes)
+		return []core.Action{{Kind: "clear"}}, nil
+	})
+	return snap
+}
+
+// runScript drives commands one per second (FORMULIX_SCRIPT), through the
+// same path a click uses.
+func (s *Shell) runScript(script string) {
+	time.Sleep(2 * time.Second)
+	for _, raw := range strings.Split(script, ";") {
+		f := strings.Fields(raw)
+		if len(f) == 0 {
+			continue
+		}
+		arg := ""
+		n := 0
+		if len(f) > 1 {
+			arg = f[1]
+			n, _ = strconv.Atoi(arg)
+		}
+		log.Printf("script %s", strings.Join(f, " "))
+		var err error
+		switch f[0] {
+		case "study":
+			_, err = s.startSession(arg, "due", "script")
+		case "ahead":
+			_, err = s.startSession(arg, "ahead", "script")
+		case "answer":
+			_, err = s.answer(n - 1)
+		case "right":
+			_, err = s.answerRight()
+		case "confirm":
+			_, err = s.confirm(n)
+		case "undo":
+			_, err = s.undo()
+		case "leave":
+			s.leave()
+		case "aside":
+			_, err = s.do("aside id="+arg, func(st *core.State, now time.Time) ([]core.Action, error) {
+				return nil, core.SetAside(st, s.deck, arg, true)
+			})
+		case "snooze":
+			s.snooze(n)
+		case "quit":
+			s.app.Quit()
+		default:
+			err = errors.New("unknown verb")
+		}
+		if err != nil {
+			log.Printf("script %s err=%q", f[0], err)
+		}
+		time.Sleep(time.Second)
+	}
+	log.Printf("script done")
+}

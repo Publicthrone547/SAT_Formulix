@@ -1,0 +1,98 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mount, flushPromises } from "@vue/test-utils";
+import type { SessionView } from "../api";
+
+const calls: [string, unknown[]][] = [];
+vi.mock("../api", () => {
+  const rec = (name: string) => (...args: unknown[]) => {
+    calls.push([name, args]);
+    return Promise.resolve(null);
+  };
+  return {
+    api: { Answer: rec("Answer"), Confirm: rec("Confirm"), Undo: rec("Undo"), LeaveSession: rec("LeaveSession"), StartSession: rec("StartSession") },
+    errMsg: String,
+    on: () => () => {},
+    initApi: async () => {},
+  };
+});
+vi.mock("../store", async () => {
+  const { ref } = await import("vue");
+  return { run: (p: Promise<unknown>) => p, view: ref("today"), snap: ref(null) };
+});
+
+import Study from "../views/Study.vue";
+
+const chips = [1, 10, 1440, 4320, 10080, 43200].map((m) => ({ label: String(m), minutes: m }));
+chips.push({ label: "Other", minutes: -1 });
+
+function session(over: Partial<SessionView> = {}): SessionView {
+  return {
+    topicName: "Circles", index: 1, total: 3, rail: ["current", "ahead", "ahead"], canUndo: false, ended: null,
+    item: { kind: "card", id: "circ", key: "circ#1", reverse: false, stem: "Q", formula: "", body: "", fig: "", options: ["a", "b", "c", "d"], sheet: false },
+    feedback: null, chips, suggested: -1, ...over,
+  } as SessionView;
+}
+
+const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k }));
+
+describe("Study keys", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    vi.useFakeTimers({ toFake: ["performance"] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("answers with 1–4 and ignores other numbers", async () => {
+    const w = mount(Study, { props: { s: session() }, attachTo: document.body });
+    key("7");
+    key("3");
+    await flushPromises();
+    expect(calls).toEqual([["Answer", [2]]]);
+    w.unmount();
+  });
+
+  it("holds keys for 250 ms after the verdict, then confirms the suggestion", async () => {
+    const w = mount(Study, { props: { s: session() }, attachTo: document.body });
+    await w.setProps({ s: session({ feedback: { chosen: 0, right: 0, correct: true, why: "" }, suggested: 1, canUndo: true }) });
+    await flushPromises();
+    key("3"); // a doubled key press: ignored
+    key("Enter");
+    expect(calls).toEqual([]);
+    vi.advanceTimersByTime(300);
+    key("ArrowRight"); // 10 min → 1 day
+    key("Enter");
+    await flushPromises();
+    expect(calls).toEqual([["Confirm", [1440]]]);
+    key("z");
+    await flushPromises();
+    expect(calls.at(-1)).toEqual(["Undo", []]);
+    w.unmount();
+  });
+
+  it("selects a chip by number and reads Other", async () => {
+    const w = mount(Study, { props: { s: session() }, attachTo: document.body });
+    await w.setProps({ s: session({ feedback: { chosen: 1, right: 0, correct: false, why: "" }, suggested: 0 }) });
+    vi.advanceTimersByTime(300);
+    key("5");
+    key(" ");
+    await flushPromises();
+    expect(calls.at(-1)).toEqual(["Confirm", [10080]]);
+    key("o");
+    await flushPromises();
+    const input = w.find("input");
+    await input.setValue("3");
+    await w.find("select").setValue("hours");
+    await w.find("button.next").trigger("click");
+    await flushPromises();
+    expect(calls.at(-1)).toEqual(["Confirm", [180]]);
+    w.unmount();
+  });
+
+  it("leaves with Escape", async () => {
+    const w = mount(Study, { props: { s: session() }, attachTo: document.body });
+    key("Escape");
+    await flushPromises();
+    expect(calls).toEqual([["LeaveSession", []]]);
+    w.unmount();
+  });
+});
