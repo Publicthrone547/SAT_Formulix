@@ -63,33 +63,6 @@ watch(
 .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .lbl { flex: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip {
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: none;
-  box-shadow: inset 0 0 0 1.5px var(--form);
-  background: var(--paper);
-  color: var(--form);
-  font-size: 14px;
-  font-weight: 500;
-  font-stretch: 90%;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
-}
-.chip:hover { box-shadow: inset 0 0 0 2.5px var(--form); }
-.chip.on { background: var(--graphite); color: var(--paper); box-shadow: inset 0 0 0 1.5px var(--graphite); }
 .other { display: flex; gap: 8px; align-items: center; }
-.field {
-  height: 32px;
-  border: none;
-  border-bottom: 1.5px solid var(--form);
-  background: transparent;
-  padding: 0 4px;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
 input.field { width: 64px; }
-select.field { cursor: pointer; }
 </style>
