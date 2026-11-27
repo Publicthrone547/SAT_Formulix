@@ -162,3 +162,10 @@ select.field { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
 }
+
+/* Short windows: tighten the sheet so a question with a figure fits 600px. */
+@media (max-height: 720px) {
+  .sheet { padding: 18px 28px 20px; margin-bottom: 12px; }
+  .masthead { margin-bottom: 18px; padding-bottom: 10px; }
+  .lead { font-size: 24px; }
+}

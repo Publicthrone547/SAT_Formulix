@@ -56,3 +56,8 @@ const mark = computed(() => {
 .check { width: 20px; height: 20px; margin-left: auto; color: var(--form); flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
+<style scoped>
+@media (max-height: 720px) {
+  .opt { min-height: 48px; padding: 4px 16px; }
+}
+</style>
