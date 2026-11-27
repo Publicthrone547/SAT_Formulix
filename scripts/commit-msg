@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rejects a commit message that carries an attribution line.
+if grep -inE 'co-authored-by:|generated with|claude|anthropic|openai|chatgpt|copilot|gemini|codex|🤖' "$1" >/dev/null; then
+	echo "commit message rejected: remove the attribution line" >&2
+	exit 1
+fi
