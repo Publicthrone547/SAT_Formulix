@@ -317,4 +317,12 @@ const nextIn = computed(() => {
 .endactions { margin-top: auto; display: flex; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--form-rule); }
 .endactions .link { margin-left: auto; }
 .nextline { margin: 0 0 20px; }
+@media (max-height: 720px) {
+  .head { margin-bottom: 14px; padding-bottom: 8px; }
+  .stemrow { margin-bottom: 12px; }
+  .stemrow.withfig { grid-template-columns: 1fr 160px; }
+  .stemrow :deep(.fig) { width: 160px; height: 120px; }
+  .verdict { margin-top: 10px; min-height: 3em; }
+  .foot { padding-top: 12px; gap: 10px; }
+}
 </style>
