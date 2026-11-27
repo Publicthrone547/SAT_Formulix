@@ -1,0 +1,41 @@
+# Go build artifacts
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go workspace files
+go.work
+go.work.sum
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude local files
+.claude/
+
+# Local geometry formulas notes
+GEOMETRY_FORMULAS.md
+
+# Local implementation notes
+IMPLEMENTATION.md
+
+# Build output
+bin/
+frontend/node_modules/
+frontend/dist/
+*.app/
+coverage.out
+*.log
