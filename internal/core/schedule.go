@@ -83,7 +83,7 @@ func dateKey(now time.Time) string { return now.Format("2006-01-02") }
 // Sanitize keeps settings inside the ranges the interface offers.
 func Sanitize(s Settings) Settings {
 	d := DefaultSettings()
-	s.NewPerDay = max(0, min(50, s.NewPerDay))
+	s.NewPerDay = max(0, min(AllNew, s.NewPerDay))
 	if s.Order != "topic" {
 		s.Order = "shuffled"
 	}

@@ -27,7 +27,7 @@ type Question struct {
 // Session is a running study session. It lives in memory only.
 type Session struct {
 	Scope     string // topic id, or "" for all topics
-	Mode      string // due | ahead | more
+	Mode      string // due | ahead | more | all
 	TopicName string
 	Queue     []Item
 	Current   *Item
@@ -194,11 +194,30 @@ func aheadCards(st *State, d *deck.Deck, scope string) []Item {
 	return out
 }
 
+// allCards is every eligible card in scope, whatever its schedule: the run
+// through the whole deck. Shuffled, or in deck order with Order "topic".
+func allCards(st *State, d *deck.Deck, scope string, rng *rand.Rand) []Item {
+	var out []Item
+	for i := range d.Cards {
+		c := &d.Cards[i]
+		if (scope == "" || c.Topic == scope) && eligible(c, st.Cards[c.ID], st.Settings) {
+			out = append(out, Item{"card", c.ID})
+		}
+	}
+	if st.Settings.Order != "topic" && rng != nil {
+		rng.Shuffle(len(out), func(i, j int) { out[i], out[j] = out[j], out[i] })
+	}
+	return out
+}
+
 // BuildQueue lays out a session: due items, new cards mixed in one after
 // every three due items, and notes where they help.
 func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode string, rng *rand.Rand) []Item {
 	if mode == "ahead" {
 		return aheadCards(st, d, scope)
+	}
+	if mode == "all" {
+		return allCards(st, d, scope, rng)
 	}
 	due := dueList(st, d, now, scope)
 	allow := remainingNew(st, now)

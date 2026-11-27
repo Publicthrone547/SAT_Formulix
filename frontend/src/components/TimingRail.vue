@@ -26,7 +26,7 @@ const marks = computed(() => {
 .rail {
   position: absolute;
   left: 10px;
-  top: 30px;
+  top: 76px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -34,9 +34,9 @@ const marks = computed(() => {
 .mark {
   width: 10px;
   height: 4px;
-  box-shadow: inset 0 0 0 1px var(--form-rule);
+  box-shadow: inset 0 0 0 1px var(--ink-rule);
 }
-.right, .read { background: var(--graphite); box-shadow: none; }
+.right, .read { background: var(--ink); box-shadow: none; }
 .wrong { background: var(--mark); box-shadow: none; }
-.current { background: var(--form); box-shadow: none; }
+.current { background: var(--fill); box-shadow: none; }
 </style>

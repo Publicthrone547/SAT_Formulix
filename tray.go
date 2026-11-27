@@ -32,7 +32,7 @@ func (s *Shell) buildTray() {
 	m.menu.Add("Quit Formulix").OnClick(func(*application.Context) { s.app.Quit() })
 	s.menu = m
 	s.tray.SetMenu(m.menu)
-	s.tray.OnClick(func() { go s.toggleMain() })
+	s.tray.AttachWindow(s.popover).WindowOffset(6)
 	s.tray.OnRightClick(func() { s.tray.OpenMenu() })
 	log.Printf("tray created")
 }

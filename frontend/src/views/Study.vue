@@ -164,8 +164,8 @@ const nextIn = computed(() => {
       <header class="head">
         <span class="label">{{ s.topicName }}</span>
       </header>
-      <h1 class="lead">Session done.</h1>
-      <p class="tally">{{ end.answered }} answered, {{ end.right }} right.</p>
+      <h1 class="lead">{{ end.answered && end.right === end.answered ? "Every one right." : "Session done." }}</h1>
+      <p class="tally"><span class="score">{{ end.right }}</span> of {{ end.answered }} right</p>
 
       <section v-if="end.missed?.length" class="missed">
         <h2 class="label">Missed</h2>
@@ -184,13 +184,14 @@ const nextIn = computed(() => {
         <button v-if="end.moreNew > 0" class="btn" type="button" @click="start('more')">
           Learn {{ end.moreNew }} more new
         </button>
+        <button class="btn ghost" type="button" @click="start('all')">Go through all</button>
         <button class="link" type="button" @click="leave">Back to today</button>
       </div>
     </template>
 
     <template v-else-if="item">
       <header class="head">
-        <span class="label">{{ s.topicName }}</span>
+        <span class="label">{{ item.topicName || s.topicName }}</span>
         <span class="right">
           <span v-if="item.sheet && fb" class="label sheetnote">On the reference sheet</span>
           <span class="label count">{{ isNote ? "Note" : `${s.index} of ${s.total}` }}</span>
@@ -256,14 +257,19 @@ const nextIn = computed(() => {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--form-rule);
-  margin-bottom: 24px;
+  margin: -34px -32px 26px;
+  padding: 14px 32px;
+  min-height: 52px;
+  background: var(--ink);
+  color: #fff;
 }
+.head .label { color: #fff; font-size: 14px; font-weight: 600; }
+.head .link { color: #fff; }
+.head :focus-visible { outline-color: #fff; }
 .head .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
 .head > .link { margin-left: auto; }
-.sheetnote { color: var(--graphite-soft); }
-.count { color: var(--graphite); min-width: 4.5em; text-align: right; }
+.sheetnote.label { color: rgba(255, 255, 255, 0.8); font-weight: 500; }
+.count { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 
 .body { animation: show 100ms linear; }
 @keyframes show { from { opacity: 0; } }
@@ -275,22 +281,23 @@ const nextIn = computed(() => {
   font-size: 30px;
   margin: -6px 0 22px;
   padding: 12px 18px;
-  border-left: 3px solid var(--form);
+  border-left: 4px solid var(--fill);
+  background: var(--ink-tint);
 }
 .formula :deep(.katex) { font-size: 30px; }
-.opts { margin: 0; padding: 0; border-top: 1px solid var(--form-rule); border-bottom: 1px solid var(--form-rule); }
+.opts { margin: 0; padding: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .notebody { font-size: 17px; line-height: 1.6; max-width: 62ch; margin: 0; }
 .notebody :deep(.katex) { font-size: 1.1em; }
 
 .verdict { min-height: 3.2em; margin: 16px 0 0; max-width: 64ch; line-height: 1.5; }
-.ok { color: var(--form); font-weight: 600; }
-.no { color: var(--mark); font-weight: 600; }
+.ok { color: var(--right); font-weight: 700; }
+.no { color: var(--mark); font-weight: 700; }
 .why { margin-left: 6px; }
 
 .foot {
   margin-top: auto;
   padding-top: 18px;
-  border-top: 1px solid var(--form-rule);
+  border-top: 1px solid var(--ink-rule);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -300,25 +307,26 @@ const nextIn = computed(() => {
 .next { min-width: 140px; }
 .err { margin: 0; color: var(--mark); font-size: 14px; }
 
-.tally { font-size: 18px; margin: 10px 0 26px; }
+.tally { font-size: 20px; margin: 10px 0 26px; font-weight: 600; }
+.score { font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 88%; color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
 .missed h2 { margin: 0 0 6px; }
-.missed ul { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--form-rule); }
+.missed ul { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--ink-rule); }
 .missed li {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--form-rule);
+  border-bottom: 1px solid var(--ink-rule);
 }
 .mt { font-weight: 500; }
 .ma :deep(.katex) { font-size: 20px; }
 
-.endactions { margin-top: auto; display: flex; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--form-rule); }
+.endactions { margin-top: auto; display: flex; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--ink-rule); }
 .endactions .link { margin-left: auto; }
 .nextline { margin: 0 0 20px; }
 @media (max-height: 720px) {
-  .head { margin-bottom: 14px; padding-bottom: 8px; }
+  .head { margin: -18px -28px 14px; padding: 10px 28px; min-height: 44px; }
   .stemrow { margin-bottom: 12px; }
   .stemrow.withfig { grid-template-columns: 1fr 160px; }
   .stemrow :deep(.fig) { width: 160px; height: 120px; }

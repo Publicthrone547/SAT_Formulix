@@ -46,3 +46,18 @@ describe("format", () => {
     expect(formulasDue(23)).toBe("23 formulas are due.");
   });
 });
+
+import { clockTime, reminderText } from "../format";
+
+describe("reminder text", () => {
+  const now = new Date(2026, 10, 28, 13, 0).getTime();
+  it("says what comes next", () => {
+    expect(reminderText({ status: "off", nextAt: 0, snoozedUntil: 0 }, now)).toBe("Reminders are off.");
+    expect(reminderText({ status: "idle", nextAt: 0, snoozedUntil: 0 }, now)).toBe("No reminder until a formula is due.");
+    expect(reminderText({ status: "scheduled", nextAt: new Date(2026, 10, 28, 14, 5).getTime(), snoozedUntil: 0 }, now)).toBe("Next reminder at 14:05.");
+    expect(reminderText({ status: "scheduled", nextAt: new Date(2026, 10, 29, 9, 0).getTime(), snoozedUntil: 0 }, now)).toBe("Next reminder tomorrow at 09:00.");
+    expect(reminderText({ status: "scheduled", nextAt: now + 1000, snoozedUntil: 0 }, now)).toBe("A reminder is on its way.");
+    expect(reminderText({ status: "snoozed", nextAt: 0, snoozedUntil: new Date(2026, 10, 28, 15, 20).getTime() }, now)).toBe("Snoozed until 15:20.");
+    expect(clockTime(now, now)).toBe("13:00");
+  });
+});

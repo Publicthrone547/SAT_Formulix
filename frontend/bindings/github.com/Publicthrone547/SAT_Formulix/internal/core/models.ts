@@ -50,6 +50,8 @@ export interface ItemView {
      */
     "kind": string;
     "id": string;
+    "topic": string;
+    "topicName": string;
 
     /**
      * changes whenever a new question is shown
@@ -118,6 +120,22 @@ export interface Missed {
      * HTML
      */
     "answer": string;
+}
+
+/**
+ * ReminderView says when the next reminder can come.
+ */
+export interface ReminderView {
+    /**
+     * off | snoozed | scheduled | idle (nothing is scheduled)
+     */
+    "status": string;
+
+    /**
+     * epoch ms, 0 when unknown
+     */
+    "nextAt": number;
+    "snoozedUntil": number;
 }
 
 export interface SessionView {
@@ -203,6 +221,7 @@ export interface Snapshot {
     "settings": Settings;
     "system": SystemView;
     "tray": TrayView;
+    "reminder": ReminderView;
 
     /**
      * one line for Today
@@ -234,6 +253,18 @@ export interface TodayView {
      * some card is scheduled, so "Study ahead" has something to show
      */
     "canAhead": boolean;
+
+    /**
+     * cards at an interval of a week or more
+     */
+    "known": number;
+    "learning": number;
+    "trouble": number;
+
+    /**
+     * cards never answered, set-aside ones excluded
+     */
+    "new": number;
     "topics": TopicView[] | null;
 }
 

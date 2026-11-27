@@ -4,8 +4,10 @@ import { computed, ref } from "vue";
 import { api, errMsg, type Settings } from "../api";
 import { error, run, snap } from "../store";
 import Toggle from "../components/Toggle.vue";
+import ReminderControls from "../components/ReminderControls.vue";
 
 const s = computed(() => snap.value!.settings);
+const all = computed(() => s.value.newPerDay >= 169);
 const sys = computed(() => snap.value!.system);
 
 function save(patch: Partial<Settings>) {
@@ -19,21 +21,11 @@ const showNotes = bool("showNotes");
 const reverse = bool("reverse");
 const lessCommon = bool("includeLessCommon");
 const skipSheet = bool("skipSheet");
-const remind = bool("remind");
 const atLogin = bool("launchAtLogin");
 
 function setNew(e: Event) {
   const n = Math.round(Number((e.target as HTMLInputElement).value));
-  if (Number.isFinite(n)) save({ newPerDay: Math.max(0, Math.min(50, n)) });
-}
-
-const toTime = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-function fromTime(v: string, until: boolean) {
-  const [h, m] = v.split(":").map(Number);
-  if (!Number.isFinite(h) || !Number.isFinite(m)) return;
-  let mins = h * 60 + m;
-  if (until && mins === 0) mins = 1440;
-  save(until ? { remindUntil: mins } : { remindFrom: mins });
+  if (Number.isFinite(n) && (e.target as HTMLInputElement).value !== "") save({ newPerDay: Math.max(0, Math.min(999, n)) });
 }
 
 // "Always the same": a number and a unit.
@@ -45,23 +37,6 @@ const fixedValue = computed(() => {
 function setFixed(value: number, unit: string) {
   const m = Math.round(value * (unit === "days" ? 1440 : unit === "hours" ? 60 : 1));
   if (m >= 1) save({ fixedMinutes: m });
-}
-
-const every = [
-  { label: "30 min", m: 30 },
-  { label: "1 hour", m: 60 },
-  { label: "2 hours", m: 120 },
-  { label: "4 hours", m: 240 },
-];
-
-const asking = ref(false);
-async function allow() {
-  asking.value = true;
-  try {
-    await api.RequestNotifications();
-  } finally {
-    asking.value = false;
-  }
 }
 
 const erasing = ref(false);
@@ -86,7 +61,11 @@ async function erase() {
     <dl class="rows">
       <div class="r">
         <dt><label for="newper">New formulas per day</label></dt>
-        <dd><input id="newper" class="field num" type="number" min="0" max="50" :value="s.newPerDay" @change="setNew" /></dd>
+        <dd class="chips">
+          <button type="button" class="chip" :class="{ on: all }" :aria-pressed="all" @click="save({ newPerDay: 999 })">All of them</button>
+          <span class="soft">or</span>
+          <input id="newper" class="field num" type="number" min="0" max="169" :value="all ? '' : s.newPerDay" placeholder="15" @change="setNew" />
+        </dd>
       </div>
       <div class="r">
         <dt>Order</dt>
@@ -117,27 +96,7 @@ async function erase() {
     </dl>
 
     <h2 class="sec">Reminders</h2>
-    <dl class="rows">
-      <div class="r"><dt>Remind me when formulas are due</dt><dd><Toggle v-model="remind" label="Remind me when formulas are due" /></dd></div>
-      <div class="r">
-        <dt>Remind between</dt>
-        <dd class="times">
-          <input class="field" type="time" aria-label="From" :value="toTime(s.remindFrom)" @change="fromTime(($event.target as HTMLInputElement).value, false)" />
-          <span class="soft">and</span>
-          <input class="field" type="time" aria-label="Until" :value="toTime(s.remindUntil)" @change="fromTime(($event.target as HTMLInputElement).value, true)" />
-        </dd>
-      </div>
-      <div class="r">
-        <dt>At most every</dt>
-        <dd class="chips" role="radiogroup" aria-label="At most every">
-          <button v-for="e in every" :key="e.m" type="button" role="radio" class="chip" :class="{ on: s.remindEveryMin === e.m }" :aria-checked="s.remindEveryMin === e.m" @click="save({ remindEveryMin: e.m })">{{ e.label }}</button>
-        </dd>
-      </div>
-      <div v-if="!sys.notifications" class="r">
-        <dt>Notifications are not allowed yet</dt>
-        <dd><button class="btn small" type="button" :disabled="asking" @click="allow">Allow notifications</button></dd>
-      </div>
-    </dl>
+    <ReminderControls class="remblock" />
 
     <h2 class="sec">This Mac</h2>
     <dl class="rows">
@@ -170,7 +129,7 @@ async function erase() {
 <style scoped>
 .settings { display: flex; flex-direction: column; flex: 1; }
 .sec { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
-.rows { margin: 0 0 28px; border-top: 1px solid var(--form-rule); }
+.rows { margin: 0 0 28px; border-top: 1px solid var(--ink-rule); }
 .r {
   display: flex;
   align-items: center;
@@ -178,7 +137,7 @@ async function erase() {
   gap: 20px;
   min-height: 52px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--form-rule);
+  border-bottom: 1px solid var(--ink-rule);
 }
 dt { font-size: 15px; }
 dd { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -187,10 +146,11 @@ dd { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; j
 .times { gap: 10px; }
 .btn.small { height: 34px; padding: 0 14px; font-size: 14px; }
 .btn.danger { background: var(--mark); }
-.erase { padding: 12px 0 16px; border-bottom: 1px solid var(--form-rule); }
+.erase { padding: 12px 0 16px; border-bottom: 1px solid var(--ink-rule); }
 .erase p { margin: 0 0 10px; }
 .eraserow { display: flex; align-items: center; gap: 14px; }
 .eraserow .field { width: 120px; }
 .err { color: var(--mark); font-size: 14px; margin-top: 8px !important; }
+.remblock { margin-bottom: 28px; }
 .version { margin-top: auto; padding-top: 12px; }
 </style>

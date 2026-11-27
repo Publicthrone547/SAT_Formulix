@@ -32,8 +32,8 @@ const mark = computed(() => {
 
 <style scoped>
 .row { list-style: none; transition: opacity 100ms linear; }
-.row:nth-child(even) { background: var(--form-tint); }
-.row.is-right { background: var(--form-tint-strong); }
+.row:nth-child(even) { background: var(--ink-tint); }
+.row.is-right { background: var(--right-tint); }
 .row.is-faded { opacity: 0.45; }
 .opt {
   width: 100%;
@@ -50,10 +50,10 @@ const mark = computed(() => {
 .opt:disabled { cursor: default; }
 .opt:focus-visible { outline-offset: -2px; }
 .opt:not(:disabled):hover :deep(.bubble),
-.opt:not(:disabled):focus-visible :deep(.bubble) { box-shadow: inset 0 0 0 2.5px var(--form); }
+.opt:not(:disabled):focus-visible :deep(.bubble) { box-shadow: inset 0 0 0 2.5px var(--ink); }
 .answer { font-size: 17px; line-height: 1.35; }
 .answer :deep(.katex) { font-size: 22px; }
-.check { width: 20px; height: 20px; margin-left: auto; color: var(--form); flex: none; }
+.check { width: 22px; height: 22px; margin-left: auto; color: var(--right); flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 <style scoped>

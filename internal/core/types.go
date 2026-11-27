@@ -3,8 +3,12 @@
 // function takes the time and, where needed, the random source.
 package core
 
-// StateVersion is the version of the stored state format.
-const StateVersion = 1
+// StateVersion is the version of the stored state format. Version 2 made
+// "all new formulas" the default; older files are moved to it on load.
+const StateVersion = 2
+
+// AllNew is the "new formulas per day" value that means no daily limit.
+const AllNew = 999
 
 // State is everything that is saved, plus the running session.
 type State struct {
@@ -67,7 +71,7 @@ type Settings struct {
 // DefaultSettings are the values a new state starts with.
 func DefaultSettings() Settings {
 	return Settings{
-		NewPerDay:         15,
+		NewPerDay:         AllNew,
 		Order:             "shuffled",
 		Suggest:           "steps",
 		FixedMinutes:      1440,
@@ -115,6 +119,10 @@ func (st *State) Fix() {
 			delete(st.Notes, k)
 		}
 	}
+	if st.Version < 2 {
+		// The owner studies every formula: lift the old limit of 15 a day.
+		st.Settings.NewPerDay = AllNew
+	}
 	st.Version = StateVersion
 	st.Settings = Sanitize(st.Settings)
 }
@@ -135,6 +143,7 @@ type Snapshot struct {
 	Settings Settings     `json:"settings"`
 	System   SystemView   `json:"system"`
 	Tray     TrayView     `json:"tray"`
+	Reminder ReminderView `json:"reminder"`
 	Notice   string       `json:"notice"` // one line for Today
 }
 
@@ -145,6 +154,10 @@ type TodayView struct {
 	NextDueAt  int64       `json:"nextDueAt"` // 0 when nothing is scheduled or something is already due
 	FirstRun   bool        `json:"firstRun"`
 	CanAhead   bool        `json:"canAhead"` // some card is scheduled, so "Study ahead" has something to show
+	Known      int         `json:"known"`    // cards at an interval of a week or more
+	Learning   int         `json:"learning"`
+	Trouble    int         `json:"trouble"`
+	New        int         `json:"new"` // cards never answered, set-aside ones excluded
 	Topics     []TopicView `json:"topics"`
 }
 
@@ -176,16 +189,18 @@ type SessionView struct {
 }
 
 type ItemView struct {
-	Kind    string   `json:"kind"` // card | note
-	ID      string   `json:"id"`
-	Key     string   `json:"key"` // changes whenever a new question is shown
-	Reverse bool     `json:"reverse"`
-	Stem    string   `json:"stem"`    // HTML: the prompt, or the note title
-	Formula string   `json:"formula"` // HTML: the formula in a reverse question
-	Body    string   `json:"body"`    // HTML: the note body
-	Fig     string   `json:"fig"`
-	Options []string `json:"options"` // HTML, four entries; empty for a note
-	Sheet   bool     `json:"sheet"`
+	Kind      string   `json:"kind"` // card | note
+	ID        string   `json:"id"`
+	Topic     string   `json:"topic"`
+	TopicName string   `json:"topicName"`
+	Key       string   `json:"key"` // changes whenever a new question is shown
+	Reverse   bool     `json:"reverse"`
+	Stem      string   `json:"stem"`    // HTML: the prompt, or the note title
+	Formula   string   `json:"formula"` // HTML: the formula in a reverse question
+	Body      string   `json:"body"`    // HTML: the note body
+	Fig       string   `json:"fig"`
+	Options   []string `json:"options"` // HTML, four entries; empty for a note
+	Sheet     bool     `json:"sheet"`
 }
 
 type Feedback struct {
@@ -221,6 +236,13 @@ type SystemView struct {
 	Notifications bool   `json:"notifications"`
 	LaunchAtLogin bool   `json:"launchAtLogin"`
 	DataDir       string `json:"dataDir"`
+}
+
+// ReminderView says when the next reminder can come.
+type ReminderView struct {
+	Status       string `json:"status"` // off | snoozed | scheduled | idle (nothing is scheduled)
+	NextAt       int64  `json:"nextAt"` // epoch ms, 0 when unknown
+	SnoozedUntil int64  `json:"snoozedUntil"`
 }
 
 // TrayView is the menu bar item: its text, its glyph and the status line of

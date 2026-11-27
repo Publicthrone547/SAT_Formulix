@@ -54,3 +54,29 @@ export function formulasDue(n: number): string {
   if (n === 0) return "Nothing is due.";
   return n === 1 ? "1 formula is due." : `${n} formulas are due.`;
 }
+
+/** "14:05", or "tomorrow at 09:00" when the time is on a later day. */
+export function clockTime(at: number, now: number): string {
+  const d = new Date(at);
+  const t = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const today = new Date(now);
+  if (d.toDateString() === today.toDateString()) return t;
+  const tomorrow = new Date(now + 86_400_000);
+  if (d.toDateString() === tomorrow.toDateString()) return `tomorrow at ${t}`;
+  return `${d.toLocaleDateString("en-GB", { weekday: "long" })} at ${t}`;
+}
+
+/** The one sentence that says what the reminders will do next. */
+export function reminderText(r: { status: string; nextAt: number; snoozedUntil: number }, now: number): string {
+  switch (r.status) {
+    case "off":
+      return "Reminders are off.";
+    case "snoozed":
+      return `Snoozed until ${clockTime(r.snoozedUntil, now)}.`;
+    case "idle":
+      return "No reminder until a formula is due.";
+  }
+  if (r.nextAt <= now + 30_000) return "A reminder is on its way.";
+  const t = clockTime(r.nextAt, now);
+  return t.includes("at") ? `Next reminder ${t}.` : `Next reminder at ${t}.`;
+}

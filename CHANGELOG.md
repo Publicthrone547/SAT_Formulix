@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-11-28)
+
+- Every formula, not 15 a day: new formulas per day now defaults to all of them, and progress saved by 1.0.0 is moved to that.
+- "Go through all": one run through every formula, whatever its schedule, with the score at the end.
+- Colour: every topic has its own colour, on its row, its bubbles, the header band of a question and the window around it.
+- Reminders on Today and in Settings: when the next one comes, on or off, snooze or resume, how often, between which hours, and a test reminder.
+- A panel under the menu bar item: the due count, Study now, Go through all, progress and the reminder controls.
+- Today shows how many formulas are known, learning, in trouble and new.
+
 ## 1.0.0 (2026-11-28)
 
 First version.

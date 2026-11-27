@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// Today: what is waiting, one button to start, and each topic's progress as
-// a strip of bubbles.
+// Today: what is waiting, how far through the deck you are, the reminders,
+// and each topic's progress as a strip of bubbles in its own colour.
 import { computed, watch } from "vue";
 import { api } from "../api";
 import { refresh, run, snap } from "../store";
 import { countdown, formulasDue } from "../format";
 import { useNow } from "../clock";
+import { paint } from "../palette";
 import Bubble from "../components/Bubble.vue";
 import BubbleStrip from "../components/BubbleStrip.vue";
+import ReminderControls from "../components/ReminderControls.vue";
 
 const now = useNow();
 const t = computed(() => snap.value!.today);
@@ -16,7 +18,7 @@ const lead = computed(() =>
   t.value.firstRun ? `${t.value.totalCards} formulas, each one found in real Digital SAT questions.` : formulasDue(t.value.due),
 );
 const second = computed(() => {
-  if (t.value.firstRun) return "";
+  if (t.value.firstRun) return "Start with every one of them, or one topic at a time.";
   if (t.value.newReady === 1) return "1 new one is ready.";
   return t.value.newReady > 0 ? `${t.value.newReady} new ones are ready.` : "No new formulas left for today.";
 });
@@ -27,9 +29,13 @@ const button = computed(() => {
   return ahead.value ? "Study ahead" : "Study now";
 });
 const canStart = computed(() => !ahead.value || t.value.canAhead);
+const eligible = computed(() => t.value.known + t.value.learning + t.value.trouble + t.value.new);
 
 function start() {
   run(api.StartSession("", ahead.value ? "ahead" : "due"));
+}
+function startAll() {
+  run(api.StartSession("", "all"));
 }
 function startTopic(id: string) {
   run(api.StartSession(id, "due"));
@@ -50,6 +56,14 @@ watch(
   },
 );
 
+const stats = computed(() => [
+  { mark: "filled", n: t.value.known, label: "known" },
+  { mark: "half", n: t.value.learning, label: "learning" },
+  { mark: "struck", n: t.value.trouble, label: "trouble" },
+  { mark: "empty", n: t.value.new, label: "new" },
+]);
+const share = computed(() => (t.value.totalCards ? Math.round((100 * t.value.known) / t.value.totalCards) : 0));
+
 const legend = [
   { mark: "empty", label: "new" },
   { mark: "half", label: "learning" },
@@ -66,10 +80,25 @@ const legend = [
     <p v-if="second" class="second">{{ second }}</p>
     <p class="go">
       <button class="btn" type="button" :disabled="!canStart" @click="start">{{ button }}</button>
+      <button class="btn ghost" type="button" :disabled="!eligible" @click="startAll">Go through all {{ eligible }}</button>
     </p>
 
+    <div class="board">
+      <section class="stats" aria-label="Progress">
+        <p class="big"><span class="num">{{ t.known }}</span> of {{ t.totalCards }} known <span class="pct">{{ share }}%</span></p>
+        <ul>
+          <li v-for="st in stats" :key="st.label">
+            <Bubble :mark="st.mark" />
+            <span class="n">{{ st.n }}</span>
+            <span class="l">{{ st.label }}</span>
+          </li>
+        </ul>
+      </section>
+      <ReminderControls compact />
+    </div>
+
     <ul class="topics">
-      <li v-for="tp in t.topics ?? []" :key="tp.id">
+      <li v-for="tp in t.topics ?? []" :key="tp.id" :style="paint(tp.id)">
         <button class="topic" type="button" @click="startTopic(tp.id)">
           <span class="name">{{ tp.name }}</span>
           <BubbleStrip :bubbles="tp.bubbles ?? []" />
@@ -93,32 +122,47 @@ const legend = [
 .today { display: flex; flex-direction: column; flex: 1; }
 .notice { margin: 0 0 14px; color: var(--mark); font-size: 14px; }
 .second { margin: 6px 0 0; font-size: 18px; color: var(--graphite-soft); }
-.go { margin: 22px 0 30px; }
+.go { margin: 22px 0 26px; display: flex; gap: 12px; flex-wrap: wrap; }
 .go .btn { min-width: 160px; }
 
-.topics { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--form-rule); }
-.topics li { border-bottom: 1px solid var(--form-rule); }
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+.stats { padding: 16px 18px; background: var(--graphite); color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.big { margin: 0; font-size: 17px; font-weight: 600; }
+.big .num { font-size: 40px; line-height: 1; font-weight: 700; font-stretch: 90%; color: var(--fill); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.pct { color: rgba(255, 255, 255, 0.6); font-weight: 500; margin-left: 4px; }
+.stats ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stats li { --ink: rgba(255, 255, 255, 0.85); --bubble: var(--fill); display: flex; flex-direction: column; gap: 4px; }
+.stats .n { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats .l { font-size: 12px; font-stretch: 85%; color: rgba(255, 255, 255, 0.65); }
+
+.topics { list-style: none; margin: 0; padding: 0; border-top: 1px solid #d8ddd6; }
+.topics li { border-bottom: 1px solid #d8ddd6; position: relative; }
+.topics li::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 5px; background: var(--fill); }
 .topic {
   width: 100%;
   display: grid;
-  grid-template-columns: 210px 1fr 64px;
+  grid-template-columns: 236px 1fr 64px;
   align-items: center;
   gap: 18px;
-  padding: 12px 8px;
+  padding: 12px 8px 12px 18px;
   min-height: 48px;
   background: none;
   border: none;
   text-align: left;
   cursor: pointer;
 }
-.topic:hover { background: var(--form-tint); }
+.topic:hover { background: var(--ink-tint); }
 .topic:focus-visible { outline-offset: -2px; }
-.name { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.name { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); }
 .count { text-align: right; color: var(--graphite-soft); }
-.count.due { color: var(--graphite); }
+.count.due { color: var(--ink); font-weight: 700; }
 
 .foot { margin-top: auto; padding-top: 22px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .next { margin: 0; min-height: 1.45em; font-variant-numeric: tabular-nums; }
 .legend { list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; font-size: 13px; font-stretch: 80%; color: var(--graphite-soft); }
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+@media (max-width: 760px) {
+  .board { grid-template-columns: 1fr; }
+}
 </style>

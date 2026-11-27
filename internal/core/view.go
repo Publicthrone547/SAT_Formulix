@@ -60,6 +60,7 @@ func View(st *State, d *deck.Deck, now time.Time) Snapshot {
 		Today:    todayView(st, d, now, len(due)),
 	}
 	snap.Tray = trayView(snap.Today, now)
+	snap.Reminder = reminderView(st, d, now)
 	if st.Session != nil {
 		snap.Session = sessionView(st, d, now)
 	}
@@ -78,6 +79,18 @@ func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
 		if cs.Seen > 0 {
 			tv.FirstRun = false
 			break
+		}
+	}
+	for i := range d.Cards {
+		switch Status(st.Cards[d.Cards[i].ID]) {
+		case "known":
+			tv.Known++
+		case "learning":
+			tv.Learning++
+		case "trouble":
+			tv.Trouble++
+		case "new":
+			tv.New++
 		}
 	}
 	if due == 0 {
@@ -135,6 +148,12 @@ func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 	}
 	it := s.Current
 	iv := &ItemView{Kind: it.Kind, ID: it.ID, Key: it.ID + "#" + itoa(s.Shown), Options: []string{}}
+	if c := d.Card(it.ID); c != nil {
+		iv.Topic = c.Topic
+	} else if n := d.Note(it.ID); n != nil {
+		iv.Topic = n.Topic
+	}
+	iv.TopicName = d.TopicName(iv.Topic)
 	switch it.Kind {
 	case "note":
 		if n := d.Note(it.ID); n != nil {
@@ -225,4 +244,25 @@ func Library(st *State, d *deck.Deck) []LibraryItem {
 		}
 	}
 	return out
+}
+
+// reminderView says when the next reminder can come.
+func reminderView(st *State, d *deck.Deck, now time.Time) ReminderView {
+	v := ReminderView{Status: "off"}
+	if !st.Settings.Remind {
+		return v
+	}
+	if st.SnoozedUntil > now.UnixMilli() {
+		v.SnoozedUntil = st.SnoozedUntil
+	}
+	v.NextAt = NextRemindAt(st, d, now)
+	switch {
+	case v.SnoozedUntil > 0:
+		v.Status = "snoozed"
+	case v.NextAt > 0:
+		v.Status = "scheduled"
+	default:
+		v.Status = "idle"
+	}
+	return v
 }

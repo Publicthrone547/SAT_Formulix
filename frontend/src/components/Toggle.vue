@@ -24,6 +24,6 @@ defineProps<{ label: string }>();
   padding: 0;
   cursor: pointer;
 }
-.toggle:hover :deep(.bubble) { box-shadow: inset 0 0 0 2.5px var(--form); }
+.toggle:hover :deep(.bubble) { box-shadow: inset 0 0 0 2.5px var(--ink); }
 .state { font-size: 14px; width: 2em; text-align: left; color: var(--graphite-soft); }
 </style>

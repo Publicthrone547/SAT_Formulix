@@ -9,6 +9,7 @@ export type {
     ItemView,
     LibraryItem,
     Missed,
+    ReminderView,
     SessionView,
     Settings,
     Snapshot,

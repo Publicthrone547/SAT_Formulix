@@ -90,3 +90,29 @@ func (a *AppService) RequestNotifications() bool { return a.sh.requestNotificati
 func (a *AppService) OpenDataFolder() {
 	_ = exec.Command("open", a.sh.store.Dir).Start()
 }
+
+// Snooze silences reminders for a number of minutes.
+func (a *AppService) Snooze(minutes int) core.Snapshot { return a.sh.snooze(minutes) }
+
+// Resume ends a snooze.
+func (a *AppService) Resume() core.Snapshot { return a.sh.resume() }
+
+// TestReminder sends a sample reminder now.
+func (a *AppService) TestReminder() { a.sh.testReminder() }
+
+// OpenMain shows the main window, optionally starting a session over all
+// topics (from the menu bar panel).
+func (a *AppService) OpenMain(study bool) {
+	if study {
+		a.sh.studyNow("panel")
+		return
+	}
+	a.sh.hidePopover()
+	a.sh.openMain()
+}
+
+// HidePopover closes the menu bar panel.
+func (a *AppService) HidePopover() { a.sh.hidePopover() }
+
+// Quit ends the app.
+func (a *AppService) Quit() { a.sh.app.Quit() }

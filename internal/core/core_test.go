@@ -536,10 +536,11 @@ func TestView(t *testing.T) {
 	st.Cards["a2"] = &CardState{Seen: 3, Wrong: 2, IntervalMin: 10, DueAt: t0.Add(time.Hour).UnixMilli()}
 	st.Cards["a3"] = &CardState{Seen: 3, IntervalMin: 10080, DueAt: t0.Add(7 * 24 * time.Hour).UnixMilli()}
 	st.Cards["b1"] = &CardState{Aside: true}
+	st.Settings.NewPerDay = 15
 	st.Days[dateKey(t0)] = &DayStat{NewIntroduced: 10}
 	snap = View(st, d, t0)
 	tv := snap.Today
-	if tv.FirstRun || tv.Due != 1 || tv.NewReady != 5 || tv.NextDueAt != 0 {
+	if tv.FirstRun || tv.Due != 1 || tv.NewReady != 5 || tv.NextDueAt != 0 || tv.Known != 1 || tv.Learning != 1 || tv.Trouble != 1 || tv.New != 9 {
 		t.Fatalf("today %+v", tv)
 	}
 	got := []string{}
@@ -582,14 +583,73 @@ func TestFeedbackChips(t *testing.T) {
 func TestSettingsAndErase(t *testing.T) {
 	st := NewState()
 	s := st.Settings
-	s.NewPerDay, s.RemindEveryMin, s.LaunchAtLogin = 80, 45, true
+	s.NewPerDay, s.RemindEveryMin, s.LaunchAtLogin = 5000, 45, true
 	acts := UpdateSettings(st, s)
-	if st.Settings.NewPerDay != 50 || st.Settings.RemindEveryMin != 60 || len(acts) != 1 || acts[0].Kind != "autostart" || !acts[0].On {
+	if st.Settings.NewPerDay != AllNew || st.Settings.RemindEveryMin != 60 || len(acts) != 1 || acts[0].Kind != "autostart" || !acts[0].On {
 		t.Fatalf("settings %+v %+v", st.Settings, acts)
 	}
 	st.Cards["a1"] = &CardState{Seen: 1}
 	EraseAll(st)
-	if len(st.Cards) != 0 || st.Settings.NewPerDay != 50 {
+	if len(st.Cards) != 0 || st.Settings.NewPerDay != AllNew {
 		t.Fatal("erase")
+	}
+}
+
+func TestAllFormulas(t *testing.T) {
+	d := testDeck()
+	st := NewState()
+	if st.Settings.NewPerDay != AllNew {
+		t.Fatal("the default is every new formula")
+	}
+	st.Settings.ShowNotes = false
+	if q := BuildQueue(st, d, t0, "", "due", rng()); len(q) != 13 {
+		t.Fatalf("all new cards in one day: %d", len(q))
+	}
+	seen(st, "a1", t0.Add(time.Hour))
+	st.Cards["a2"] = &CardState{Aside: true}
+	q := BuildQueue(st, d, t0, "", "all", rng())
+	if len(q) != 12 {
+		t.Fatalf("the run through every formula: %d", len(q))
+	}
+	if _, err := StartSession(st, d, t0, "", "all", rng()); err != nil || st.Session.TopicName != "Every formula" {
+		t.Fatalf("start all: %v %+v", err, st.Session)
+	}
+	old := &State{Version: 1, Settings: DefaultSettings()}
+	old.Settings.NewPerDay = 15
+	old.Fix()
+	if old.Settings.NewPerDay != AllNew || old.Version != StateVersion {
+		t.Fatalf("migration %+v", old.Settings)
+	}
+}
+
+func TestNextRemindAt(t *testing.T) {
+	d := testDeck()
+	st := NewState()
+	if NextRemindAt(st, d, t0) != 0 || View(st, d, t0).Reminder.Status != "idle" {
+		t.Fatal("nothing scheduled")
+	}
+	seen(st, "a1", t0.Add(30*time.Minute))
+	if got := NextRemindAt(st, d, t0); got != t0.Add(30*time.Minute).UnixMilli() {
+		t.Fatalf("when a card comes due: %v", time.UnixMilli(got))
+	}
+	st.LastAnswerAt = t0.Add(25 * time.Minute).UnixMilli()
+	if got := NextRemindAt(st, d, t0); got != t0.Add(35*time.Minute).UnixMilli() {
+		t.Fatalf("ten minutes after an answer: %v", time.UnixMilli(got))
+	}
+	late := time.Date(2026, 11, 28, 21, 55, 0, 0, time.Local)
+	st.LastAnswerAt = 0
+	st.LastRemindAt = late.Add(-50 * time.Minute).UnixMilli()
+	seen(st, "a1", late.Add(-time.Hour))
+	want := time.Date(2026, 11, 29, 9, 0, 0, 0, time.Local).UnixMilli()
+	if got := NextRemindAt(st, d, late); got != want {
+		t.Fatalf("after the window: %v", time.UnixMilli(got))
+	}
+	Snooze(st, late, 60)
+	if v := View(st, d, late).Reminder; v.Status != "snoozed" || v.SnoozedUntil == 0 {
+		t.Fatalf("snoozed %+v", v)
+	}
+	st.Settings.Remind = false
+	if View(st, d, late).Reminder.Status != "off" {
+		t.Fatal("off")
 	}
 }

@@ -78,3 +78,40 @@ func dueBody(st *State, d *deck.Deck, due []dueEntry) string {
 	}
 	return title(due[0].item) + ", " + title(due[1].item) + " and " + itoa(len(due)-2) + " more."
 }
+
+// NextRemindAt is the earliest time the reminder rule can fire: when
+// something is due, the interval since the last reminder has passed, ten
+// minutes have passed since the last answer, the snooze is over, and the
+// time is inside the window. 0 when reminders are off or nothing is
+// scheduled.
+func NextRemindAt(st *State, d *deck.Deck, now time.Time) int64 {
+	s := st.Settings
+	if !s.Remind {
+		return 0
+	}
+	at := now.UnixMilli()
+	if len(dueList(st, d, now, "")) == 0 {
+		next := nextDue(st, d, now, true)
+		if next == 0 {
+			return 0
+		}
+		at = next
+	}
+	if st.LastRemindAt != 0 {
+		at = max(at, st.LastRemindAt+int64(s.RemindEveryMin)*60_000)
+	}
+	if st.LastAnswerAt != 0 {
+		at = max(at, st.LastAnswerAt+10*60_000)
+	}
+	at = max(at, st.SnoozedUntil)
+	t := time.UnixMilli(at).In(now.Location())
+	mod := t.Hour()*60 + t.Minute()
+	day := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+	switch {
+	case mod < s.RemindFrom:
+		t = day.Add(time.Duration(s.RemindFrom) * time.Minute)
+	case mod >= s.RemindUntil:
+		t = day.AddDate(0, 0, 1).Add(time.Duration(s.RemindFrom) * time.Minute)
+	}
+	return t.UnixMilli()
+}

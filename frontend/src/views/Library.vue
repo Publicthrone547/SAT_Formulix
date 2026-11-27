@@ -168,9 +168,9 @@ watch([search, filter], () => (open.value = ""));
 .empty { margin: 10px 0; }
 .group { margin-bottom: 26px; }
 .gname { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
-.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--form-rule); }
-.rows > li { border-bottom: 1px solid var(--form-rule); }
-.rows > li.isopen { background: var(--form-tint); }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink-rule); }
+.rows > li { border-bottom: 1px solid var(--ink-rule); }
+.rows > li.isopen { background: var(--ink-tint); }
 .row {
   width: 100%;
   display: grid;
@@ -184,7 +184,7 @@ watch([search, filter], () => (open.value = ""));
   text-align: left;
   cursor: pointer;
 }
-.row:hover { background: var(--form-tint); }
+.row:hover { background: var(--ink-tint); }
 .row:focus-visible { outline-offset: -2px; }
 .title { font-size: 15px; line-height: 1.3; }
 .ans { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

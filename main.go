@@ -69,6 +69,16 @@ func main() {
 	})
 	sh.main.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { go sh.refresh() })
 
+	// The panel under the menu bar item: the count, Study now and the
+	// reminder controls.
+	sh.popover = app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "popover", URL: "/#/popover", Width: 340, Height: 470,
+		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
+		HideOnEscape: true, HideOnFocusLost: true,
+		BackgroundColour: application.NewRGB(250, 251, 248),
+	})
+	sh.popover.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { go sh.refresh() })
+
 	sh.tray = app.SystemTray.New()
 	sh.buildTray()
 
