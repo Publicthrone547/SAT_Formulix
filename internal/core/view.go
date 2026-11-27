@@ -1,0 +1,228 @@
+package core
+
+import (
+	"html"
+	"time"
+
+	"github.com/Publicthrone547/SAT_Formulix/internal/deck"
+)
+
+// nextDue is the earliest scheduled time among eligible cards and read
+// notes. With future set, only times after now count; 0 when there is none.
+func nextDue(st *State, d *deck.Deck, now time.Time, future bool) int64 {
+	ms := now.UnixMilli()
+	var best int64
+	consider := func(t int64) {
+		if t == 0 || (future && t <= ms) {
+			return
+		}
+		if best == 0 || t < best {
+			best = t
+		}
+	}
+	for i := range d.Cards {
+		c := &d.Cards[i]
+		if cs := st.Cards[c.ID]; cs != nil && eligible(c, cs, st.Settings) {
+			consider(cs.DueAt)
+		}
+	}
+	for i := range d.Notes {
+		if ns := st.Notes[d.Notes[i].ID]; ns != nil && ns.Read {
+			consider(ns.DueAt)
+		}
+	}
+	return best
+}
+
+// countNew is how many eligible cards in scope were never answered.
+func countNew(st *State, d *deck.Deck, scope string) int {
+	n := 0
+	for i := range d.Cards {
+		c := &d.Cards[i]
+		if (scope == "" || c.Topic == scope) && eligible(c, st.Cards[c.ID], st.Settings) && isNew(st.Cards[c.ID]) {
+			n++
+		}
+	}
+	return n
+}
+
+// anyScheduled reports whether "Study ahead" has something to show in scope.
+func anyScheduled(st *State, d *deck.Deck, scope string) bool {
+	return len(aheadCards(st, d, scope)) > 0
+}
+
+// View builds the snapshot. The shell adds System and Notice.
+func View(st *State, d *deck.Deck, now time.Time) Snapshot {
+	due := dueList(st, d, now, "")
+	snap := Snapshot{
+		Now:      now.UnixMilli(),
+		Settings: st.Settings,
+		Today:    todayView(st, d, now, len(due)),
+	}
+	snap.Tray = trayView(snap.Today, now)
+	if st.Session != nil {
+		snap.Session = sessionView(st, d, now)
+	}
+	return snap
+}
+
+func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
+	tv := TodayView{
+		Due:        due,
+		NewReady:   min(remainingNew(st, now), countNew(st, d, "")),
+		TotalCards: len(d.Cards),
+		FirstRun:   true,
+		CanAhead:   anyScheduled(st, d, ""),
+	}
+	for _, cs := range st.Cards {
+		if cs.Seen > 0 {
+			tv.FirstRun = false
+			break
+		}
+	}
+	if due == 0 {
+		tv.NextDueAt = nextDue(st, d, now, true)
+	}
+	for _, t := range d.Topics {
+		v := TopicView{ID: t.ID, Name: t.Name, Due: len(dueList(st, d, now, t.ID)), New: countNew(st, d, t.ID), Bubbles: []Bubble{}}
+		for i := range d.Cards {
+			c := &d.Cards[i]
+			if c.Topic == t.ID {
+				v.Bubbles = append(v.Bubbles, Bubble{ID: c.ID, Title: c.Title, Status: Status(st.Cards[c.ID])})
+			}
+		}
+		tv.Topics = append(tv.Topics, v)
+	}
+	return tv
+}
+
+func trayView(tv TodayView, now time.Time) TrayView {
+	v := TrayView{Glyph: "empty"}
+	switch {
+	case tv.Due > 99:
+		v.Text, v.Glyph = "99+", "filled"
+	case tv.Due > 0:
+		v.Text, v.Glyph = itoa(tv.Due), "filled"
+	}
+	switch {
+	case tv.Due > 0:
+		v.Status = DueTitle(tv.Due)
+	case tv.NextDueAt > 0:
+		v.Status = "Next one in " + FormatDuration(time.Duration(tv.NextDueAt-now.UnixMilli())*time.Millisecond)
+	default:
+		v.Status = "Nothing is scheduled"
+	}
+	return v
+}
+
+func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
+	s := st.Session
+	v := &SessionView{TopicName: s.TopicName, CanUndo: s.undo != nil, Suggested: -1, Chips: []Chip{}}
+	v.Rail = append([]string{}, s.Results...)
+	if s.Current != nil {
+		v.Rail = append(v.Rail, "current")
+	}
+	for range s.Queue {
+		v.Rail = append(v.Rail, "ahead")
+	}
+	v.Index = len(s.Results) + 1
+	v.Total = len(v.Rail)
+
+	if s.Ended || s.Current == nil {
+		v.Index = len(s.Results)
+		v.Ended = endView(st, d, now)
+		return v
+	}
+	it := s.Current
+	iv := &ItemView{Kind: it.Kind, ID: it.ID, Key: it.ID + "#" + itoa(s.Shown), Options: []string{}}
+	switch it.Kind {
+	case "note":
+		if n := d.Note(it.ID); n != nil {
+			iv.Stem, iv.Body = n.TitleHTML, n.Body
+		}
+		v.Chips = noteChips()
+		v.Suggested = 0
+	case "card":
+		c := d.Card(it.ID)
+		if c == nil || s.Q == nil {
+			break
+		}
+		iv.Sheet = c.Sheet
+		iv.Options = s.Q.Options
+		if s.Q.Reverse {
+			iv.Reverse = true
+			iv.Stem = html.EscapeString(ReverseStem)
+			iv.Formula = c.A
+		} else {
+			iv.Stem = c.Q
+			iv.Fig = c.Fig
+		}
+		v.Chips = cardChips()
+		if s.Chosen >= 0 {
+			correct := s.Chosen == s.Q.Right
+			v.Feedback = &Feedback{Chosen: s.Chosen, Right: s.Q.Right, Correct: correct, Why: c.Why}
+			v.Chips, v.Suggested = suggestChip(v.Chips, Suggest(st.Cards[it.ID], correct, st.Settings))
+		}
+	}
+	v.Item = iv
+	return v
+}
+
+// suggestChip finds the chip for an interval, adding one before "Other"
+// when no step matches (a fixed interval from the settings).
+func suggestChip(chips []Chip, minutes int) ([]Chip, int) {
+	for i, c := range chips {
+		if c.Minutes == minutes {
+			return chips, i
+		}
+	}
+	at := len(chips) - 1
+	out := append([]Chip{}, chips[:at]...)
+	out = append(out, Chip{Label: FormatMinutes(minutes), Minutes: minutes}, chips[at])
+	return out, at
+}
+
+func endView(st *State, d *deck.Deck, now time.Time) *EndView {
+	s := st.Session
+	e := &EndView{Answered: s.Answered, Right: s.Right, Missed: []Missed{}}
+	for _, id := range s.Missed {
+		if c := d.Card(id); c != nil {
+			e.Missed = append(e.Missed, Missed{Title: c.Title, Answer: c.A})
+		}
+	}
+	e.NextDueAt = nextDue(st, d, now, false)
+	e.MoreNew = min(st.Settings.NewPerDay, countNew(st, d, s.Scope))
+	e.CanAhead = anyScheduled(st, d, s.Scope)
+	return e
+}
+
+// Library lists every card and note with its state, in deck order.
+func Library(st *State, d *deck.Deck) []LibraryItem {
+	out := make([]LibraryItem, 0, len(d.Cards)+len(d.Notes))
+	for _, t := range d.Topics {
+		for i := range d.Cards {
+			c := &d.Cards[i]
+			if c.Topic != t.ID {
+				continue
+			}
+			it := LibraryItem{Kind: "card", ID: c.ID, Topic: c.Topic, Title: c.Title, Tier: c.Tier,
+				Status: Status(st.Cards[c.ID]), Q: c.Q, A: c.A, Why: c.Why, QText: c.QText, Sheet: c.Sheet}
+			if cs := st.Cards[c.ID]; cs != nil {
+				it.DueAt = cs.DueAt
+			}
+			out = append(out, it)
+		}
+		for i := range d.Notes {
+			n := &d.Notes[i]
+			if n.Topic != t.ID {
+				continue
+			}
+			it := LibraryItem{Kind: "note", ID: n.ID, Topic: n.Topic, Title: n.Title, A: n.Body, QText: n.Title, Status: "note"}
+			if ns := st.Notes[n.ID]; ns != nil {
+				it.Read, it.DueAt = ns.Read, ns.DueAt
+			}
+			out = append(out, it)
+		}
+	}
+	return out
+}
