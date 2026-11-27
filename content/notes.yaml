@@ -1,0 +1,90 @@
+- {id: n-semicircle, topic: area, for: [semi-area-d],
+   title: 'A semicircle on a rectangle',
+   body: 'The side they share is the diameter. Halve it before using $\pi r^2$, then halve the area.'}
+- {id: n-path, topic: area,
+   title: 'A path around a rectangle',
+   body: 'A path of width $x$ around an $l$ by $w$ rectangle has area $(l+2x)(w+2x)-lw$. The width is added on both sides.'}
+- {id: n-diameter, topic: solids, for: [vol-cyl],
+   title: 'Diameter given',
+   body: 'Halve it first. A cylinder with diameter 14 has $r=7$. The answer built on $r=14$ is always among the choices.'}
+- {id: n-circumference, topic: solids, for: [lat-cyl],
+   title: 'Circumference of the base given',
+   body: 'The side of the cylinder is circumference times height, with no $\pi$ to add. For the two bases you need $r=\tfrac{C}{2\pi}$.'}
+- {id: n-pyramid-triangle, topic: solids, for: [slant-pyramid],
+   title: 'The hidden right triangle in a pyramid',
+   body: 'The height $h$, half the base side $\tfrac{s}{2}$ and the slant height $l$ form a right triangle: $l^2=h^2+\left(\tfrac{s}{2}\right)^2$.'}
+- {id: n-pyramid-sa, topic: solids, for: [sa-sq-pyramid],
+   title: 'From surface area to height',
+   body: 'Total surface area minus the base leaves the four triangles, $2sl$. That gives $l$. Then $h^2=l^2-\left(\tfrac{s}{2}\right)^2$.'}
+- {id: n-cone-height, topic: solids, for: [slant-cone],
+   title: 'A cone given by volume and base area',
+   body: 'The height is 3 times the volume divided by the base area. The radius comes from the base area. Then $l=\sqrt{r^2+h^2}$.'}
+- {id: n-pipe, topic: solids, for: [vol-pipe],
+   title: 'Wall thickness',
+   body: 'The inner radius is the outer radius minus the thickness. An outside diameter of 60 with a wall of $\tfrac{5}{8}$ gives $R=30$ and $r=29\tfrac{3}{8}$.'}
+- {id: n-glued, topic: solids,
+   title: 'Solids glued together',
+   body: 'Two solids joined along a face lose that face twice from the total surface area, once from each solid.'}
+- {id: n-tetra-volume, topic: solids, for: [vol-pyramid],
+   title: 'A pyramid with a triangular base',
+   body: 'It follows the same rule as every pyramid: one third of the area of the base triangle times the height.'}
+- {id: n-chain, topic: scale, for: [scale-sa-vol],
+   title: 'The scaling chain',
+   body: 'Go through lengths every time. Surface areas 52 and 3,328 have ratio 64, so lengths are multiplied by 8 and volumes by 512.'}
+- {id: n-perimeter-trap, topic: scale, for: [scale-area-back],
+   title: 'An area ratio of 4 is a perimeter ratio of 2',
+   body: 'Similar rectangles with areas 1,440 and 5,760 have lengths in the ratio 2, so the perimeter doubles. It does not become four times as long.'}
+- {id: n-units-last, topic: scale, for: [units-sq],
+   title: 'Answer wanted in other units',
+   body: 'Compute in the units you are given, then convert once at the end. From $\text{cm}^2$ to $\text{m}^2$, divide by 10,000.'}
+- {id: n-density-sphere, topic: scale, for: [density],
+   title: 'Mass of a sphere',
+   body: 'A sphere is usually given by its diameter. Halve it, find $\tfrac{4}{3}\pi r^3$, then multiply by the density.'}
+- {id: n-two-sizes, topic: angles, for: [par-corr],
+   title: 'Only two angle sizes',
+   body: 'A line that crosses two parallel lines at a slant makes eight angles of just two sizes. All the acute ones are equal, all the obtuse ones are equal, and one of each adds to $180^\circ$.'}
+- {id: n-second-line, topic: angles,
+   title: 'Two lines crossing the parallels',
+   body: 'A second crossing line is not parallel to the first unless the question says so. Angles on different crossing lines are linked only through a triangle.'}
+- {id: n-strict, topic: angles, for: [tri-ineq],
+   title: 'The limits are not allowed',
+   body: 'With sides 8 and 13 the third side is more than 5 and less than 21. A side of exactly 5 or 21 would flatten the triangle.'}
+- {id: n-letter-order, topic: similar, for: [sim-order],
+   title: 'Read the letters, not the picture',
+   body: 'Triangle $ABC$ similar to $XYZ$ means $A$ matches $X$, $B$ matches $Y$ and $C$ matches $Z$. The figure may be drawn in another position.'}
+- {id: n-angle-stays, topic: similar, for: [sim-angle],
+   title: 'A scale factor and an angle',
+   body: 'When a question gives a scale factor and asks for an angle, the answer is the same angle. The scale factor does not touch it.'}
+- {id: n-whole-side, topic: similar, for: [sim-parallel],
+   title: 'Whole side, not the piece',
+   body: 'With $DE$ parallel to $AC$, compare $BD$ with the whole side $BA$. If the question gives $BD$ and $DA$, add them first.'}
+- {id: n-factor-out, topic: right, for: [triple-345],
+   title: 'Shrink before you square',
+   body: 'Divide out the common factor. 126 and 168 are 42 times 3 and 42 times 4, so the hypotenuse is 42 times 5, which is 210.'}
+- {id: n-one-apart, topic: right, for: [pyth-leg],
+   title: 'Hypotenuse and leg one apart',
+   body: 'Use $c^2-a^2=(c-a)(c+a)$. With a hypotenuse of 43 and a leg of 42 the other leg is $\sqrt{1\cdot 85}=\sqrt{85}$.'}
+- {id: n-altitude-angles, topic: right, for: [alt-similar],
+   title: 'Angles around the altitude',
+   body: 'In triangle $ABC$ with the right angle at $B$ and altitude $BD$, angle $ABD$ equals angle $C$ and angle $DBC$ equals angle $A$.'}
+- {id: n-draw-triangle, topic: trig, for: [trig-build],
+   title: 'One ratio gives all three',
+   body: 'From $\tan A=\tfrac{21}{20}$ draw the triangle: opposite 21, adjacent 20, hypotenuse 29. Read any other ratio from the drawing.'}
+- {id: n-trig-scale, topic: trig, for: [trig-similar],
+   title: 'Ignore the scale factor',
+   body: 'Trig ratios belong to the angle. If $\tan A=\tfrac{21}{20}$ in one triangle, the matching angle in any similar triangle has the same tangent.'}
+- {id: n-full-turns, topic: trig, for: [full-turn],
+   title: 'Angles larger than a full turn',
+   body: 'Take out the full turns first. $\tfrac{272\pi}{3}=90\pi+\tfrac{2\pi}{3}$, and $90\pi$ is 45 full turns, so the point is the same as for $\tfrac{2\pi}{3}$.'}
+- {id: n-calc-mode, topic: trig,
+   title: 'Calculator mode',
+   body: 'Degrees for $39^\circ$, radians for $\tfrac{\pi}{6}$. Check the mode before the first trig key.'}
+- {id: n-arc-fraction, topic: circles, for: [arc-circ],
+   title: 'An arc is a fraction of the circle',
+   body: 'A $20^\circ$ arc is $\tfrac{20}{360}=\tfrac{1}{18}$ of the circumference. If that arc is 4 long, the circumference is 72.'}
+- {id: n-tangent-steps, topic: circles, for: [tan-slope],
+   title: 'A tangent line in the $xy$-plane',
+   body: 'Find the slope of the radius from the center to the point of tangency, then take the negative reciprocal. That is the slope of the tangent line.'}
+- {id: n-complete-worked, topic: circle-eq, for: [ceq-complete],
+   title: 'Completing the square, start to finish',
+   body: '$x^2-6x+y^2-12y-36=0$ becomes $(x-3)^2+(y-6)^2=36+9+36=81$. The center is $(3,6)$ and the radius is 9.'}

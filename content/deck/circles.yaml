@@ -1,0 +1,97 @@
+- {id: circ, tier: A, sheet: true,
+   q: 'Circumference of a circle with radius $r$',
+   t: 'Circumference from the radius',
+   a: '$2\pi r$',
+   x: ['$\pi r^2$', '$\pi r$', '$4\pi r$', '$2\pi r^2$']}
+- {id: circ-d, tier: A,
+   q: 'Circumference of a circle with diameter $d$',
+   t: 'Circumference from the diameter',
+   a: '$\pi d$',
+   x: ['$2\pi d$', '$\dfrac{\pi d}{2}$', '$\pi d^2$', '$\dfrac{\pi d^2}{4}$']}
+- {id: area-circle, tier: A, sheet: true, fam: area,
+   q: 'Area of a circle',
+   a: '$\pi r^2$',
+   x: ['$2\pi r$', '$\pi d^2$', '$2\pi r^2$', '$\tfrac{1}{2}\pi r^2$']}
+- {id: area-circle-d, tier: A,
+   q: 'Area of a circle with diameter $d$',
+   t: 'Area of a circle from its diameter',
+   a: '$\dfrac{\pi d^2}{4}$',
+   x: ['$\pi d^2$', '$\dfrac{\pi d^2}{2}$', '$\pi d$', '$2\pi d$'],
+   why: 'The radius is half the diameter, and it is squared.'}
+- {id: r-from-c, tier: A,
+   q: 'Radius of a circle with circumference $C$',
+   t: 'Radius from the circumference',
+   a: '$\dfrac{C}{2\pi}$',
+   x: ['$\dfrac{C}{\pi}$', '$\sqrt{\dfrac{C}{\pi}}$', '$2\pi C$', '$\dfrac{C}{4\pi}$']}
+- {id: arc-len, tier: A, fig: arc,
+   q: 'Length of an arc with a central angle of $\theta$ degrees',
+   t: 'Arc length',
+   a: '$\dfrac{\theta}{360}\cdot 2\pi r$',
+   x: ['$\dfrac{\theta}{180}\cdot 2\pi r$', '$\dfrac{\theta}{360}\cdot\pi r^2$', '$\dfrac{360}{\theta}\cdot 2\pi r$', '$\theta\cdot 2\pi r$'],
+   why: 'The arc is the same fraction of the circumference as its angle is of $360^\circ$.'}
+- {id: arc-circ, tier: A,
+   q: 'An arc of $\theta$ degrees has length $s$. The circumference is',
+   t: 'Circumference from an arc',
+   a: '$\dfrac{360}{\theta}\,s$',
+   x: ['$\dfrac{\theta}{360}\,s$', '$\dfrac{180}{\theta}\,s$', '$\theta s$', '$360s$']}
+- {id: arc-measure, tier: B,
+   q: 'The degree measure of an arc equals',
+   t: 'Degree measure of an arc',
+   a: 'its central angle',
+   x: ['half its central angle', 'twice its central angle', '$360^\circ$ minus its central angle']}
+- {id: arc-diameter, tier: B,
+   q: 'A diameter cuts a circle into two arcs. Each one is',
+   t: 'The arcs made by a diameter',
+   a: 'half the circumference',
+   x: ['a quarter of the circumference', 'as long as the diameter', '$\pi$ times the diameter']}
+- {id: tan-perp, tier: A, fig: circle-tangent,
+   q: 'A tangent line and the radius drawn to the point where it touches the circle are',
+   t: 'A tangent and the radius',
+   a: 'perpendicular',
+   x: ['parallel', 'equal in length', 'at a $45^\circ$ angle']}
+- {id: tan-slope, tier: A,
+   q: 'The radius to the point of tangency has slope $m$. The tangent line has slope',
+   t: 'Slope of a tangent line',
+   a: '$-\dfrac{1}{m}$',
+   x: ['$m$', '$-m$', '$\dfrac{1}{m}$']}
+- {id: two-tangents, tier: B,
+   q: 'Two tangent segments are drawn to a circle from the same outside point. They are',
+   t: 'Two tangents from one point',
+   a: 'equal in length',
+   x: ['perpendicular to each other', 'parallel', 'each as long as the radius']}
+- {id: circle-in-square, tier: A, fig: circle-in-square,
+   q: 'A circle of radius $r$ is inscribed in a square. The perimeter of the square is',
+   t: 'A circle inscribed in a square',
+   a: '$8r$',
+   x: ['$4r$', '$2\pi r$', '$4r\sqrt{2}$', '$16r$'],
+   why: 'The side of the square equals the diameter, $2r$.'}
+- {id: rect-in-circle, tier: B, fig: rect-in-circle,
+   q: 'A rectangle is inscribed in a circle. Its diagonal is',
+   t: 'A rectangle inscribed in a circle',
+   a: 'a diameter of the circle',
+   x: ['a radius of the circle', 'shorter than the diameter', 'a quarter of the circumference']}
+- {id: equi-in-circle, tier: B,
+   q: 'An equilateral triangle with side $s$ has all three corners on a circle. The radius of the circle is',
+   t: 'An equilateral triangle inscribed in a circle',
+   a: '$\dfrac{s}{\sqrt{3}}$',
+   x: ['$\dfrac{s}{2}$', '$\dfrac{\sqrt{3}}{2}s$', '$s\sqrt{3}$', '$\dfrac{s}{\sqrt{2}}$']}
+- {id: chord-90, tier: B,
+   q: 'Two radii of length $r$ meet at a right angle at the center. The chord joining their ends has length',
+   t: 'Chord under a right angle at the center',
+   a: '$r\sqrt{2}$',
+   x: ['$2r$', '$r$', '$r\sqrt{3}$', '$\dfrac{\pi r}{2}$']}
+- {id: diameter-angle, tier: B,
+   q: 'A triangle has all three corners on a circle and one side is a diameter. The angle opposite the diameter is',
+   t: 'A triangle on a diameter',
+   a: '$90^\circ$',
+   x: ['$45^\circ$', '$60^\circ$', '$180^\circ$']}
+- {id: chord-bisect, tier: B,
+   q: 'A diameter is perpendicular to a chord. The diameter',
+   t: 'A diameter perpendicular to a chord',
+   a: 'cuts the chord into two equal halves',
+   x: ['is equal in length to the chord', 'cuts the chord in the ratio 1 to 2', 'is tangent to the circle']}
+- {id: radii-iso, tier: B,
+   q: 'Two radii and the chord joining their ends form a triangle that is always',
+   t: 'The triangle made by two radii',
+   a: 'isosceles',
+   x: ['equilateral', 'right', 'scalene']}

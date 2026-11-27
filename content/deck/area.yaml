@@ -1,0 +1,50 @@
+- {id: area-rect, tier: A, sheet: true, fam: area,
+   q: 'Area of a rectangle',
+   a: '$lw$',
+   x: ['$2(l+w)$', '$2lw$', '$\tfrac{1}{2}lw$', '$l^2+w^2$'],
+   why: 'Length times width. $2(l+w)$ is the perimeter.'}
+- {id: perim-rect, tier: A,
+   q: 'Perimeter of a rectangle',
+   a: '$2(l+w)$',
+   x: ['$lw$', '$l+w$', '$4(l+w)$', '$2lw$'],
+   why: 'Two lengths and two widths.'}
+- {id: area-tri, tier: A, sheet: true, fam: area,
+   q: 'Area of a triangle',
+   a: '$\tfrac{1}{2}bh$',
+   x: ['$bh$', '$\tfrac{1}{3}bh$', '$\tfrac{1}{2}(b+h)$', '$2bh$'],
+   why: 'Half of base times height. The height is perpendicular to the base.'}
+- {id: area-right-tri, tier: A,
+   q: 'Area of a right triangle with legs $a$ and $b$ and hypotenuse $c$',
+   t: 'Area of a right triangle from its legs',
+   a: '$\tfrac{1}{2}ab$',
+   x: ['$ab$', '$\tfrac{1}{2}ac$', '$\tfrac{1}{2}c^2$', '$\tfrac{1}{2}(a+b)$'],
+   why: 'The two legs are the base and the height.'}
+- {id: area-square, tier: A, fam: area,
+   q: 'Area of a square with side $s$',
+   t: 'Area of a square',
+   a: '$s^2$',
+   x: ['$4s$', '$2s$', '$2s^2$', '$\tfrac{1}{2}s^2$']}
+- {id: square-diag, tier: A,
+   q: 'Diagonal of a square with side $s$',
+   t: 'Diagonal of a square',
+   a: '$s\sqrt{2}$',
+   x: ['$2s$', '$s\sqrt{3}$', '$\dfrac{s}{\sqrt{2}}$', '$s^2$'],
+   why: 'The diagonal cuts the square into two 45-45-90 triangles.'}
+- {id: square-area-diag, tier: A, fam: area,
+   q: 'Area of a square with diagonal $d$',
+   t: 'Area of a square from its diagonal',
+   a: '$\dfrac{d^2}{2}$',
+   x: ['$d^2$', '$\dfrac{d^2}{4}$', '$2d^2$', '$d\sqrt{2}$'],
+   why: 'The side is $\tfrac{d}{\sqrt{2}}$, so the area is $\tfrac{d^2}{2}$.'}
+- {id: rect-diag, tier: B,
+   q: 'Diagonal of a rectangle with sides $l$ and $w$',
+   t: 'Diagonal of a rectangle',
+   a: '$\sqrt{l^2+w^2}$',
+   x: ['$l+w$', '$\sqrt{l^2-w^2}$', '$l^2+w^2$', '$\sqrt{2lw}$'],
+   why: 'The Pythagorean theorem with the two sides as legs.'}
+- {id: semi-area-d, tier: B,
+   q: 'Area of a semicircle with diameter $d$',
+   t: 'Area of a semicircle from its diameter',
+   a: '$\tfrac{1}{8}\pi d^2$',
+   x: ['$\tfrac{1}{2}\pi d^2$', '$\tfrac{1}{4}\pi d^2$', '$\pi d^2$', '$\tfrac{1}{2}\pi d$'],
+   why: 'The radius is $\tfrac{d}{2}$, so the area is $\tfrac{1}{2}\pi\left(\tfrac{d}{2}\right)^2$.'}
