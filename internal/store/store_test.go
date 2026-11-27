@@ -15,7 +15,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, notice, err := s.Load()
-	if err != nil || notice != "" || st.Settings.NewPerDay != 15 {
+	if err != nil || notice != "" || st.Settings.NewPerDay != core.AllNew {
 		t.Fatalf("new state: %v %q %+v", err, notice, st.Settings)
 	}
 	st.Cards["vol-cone"] = &core.CardState{Step: 1, DueAt: 123, IntervalMin: 10, Seen: 1, Right: 1}
@@ -38,7 +38,7 @@ func TestRoundTrip(t *testing.T) {
 func TestMissingSettingsGetDefaults(t *testing.T) {
 	dir := t.TempDir()
 	s, _ := Open(dir)
-	_ = os.WriteFile(s.Path, []byte(`{"version":1,"settings":{"newPerDay":7}}`), 0o600)
+	_ = os.WriteFile(s.Path, []byte(`{"version":2,"settings":{"newPerDay":7}}`), 0o600)
 	st, _, err := s.Load()
 	if err != nil {
 		t.Fatal(err)
@@ -65,5 +65,14 @@ func TestUnreadableFileIsSetAside(t *testing.T) {
 	b, _ := os.ReadFile(entries[0])
 	if !strings.Contains(string(b), "{not json") {
 		t.Fatal("copy content")
+	}
+}
+
+func TestVersionOneLiftsTheDailyLimit(t *testing.T) {
+	s, _ := Open(t.TempDir())
+	_ = os.WriteFile(s.Path, []byte(`{"version":1,"settings":{"newPerDay":15,"reverse":false}}`), 0o600)
+	st, _, err := s.Load()
+	if err != nil || st.Settings.NewPerDay != core.AllNew || st.Settings.Reverse || st.Version != core.StateVersion {
+		t.Fatalf("%v %+v", err, st.Settings)
 	}
 }

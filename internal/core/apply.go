@@ -22,7 +22,7 @@ var (
 // StartSession opens a session over a topic ("" for all) in a mode: due,
 // ahead or more. A due session with nothing in it falls back to ahead.
 func StartSession(st *State, d *deck.Deck, now time.Time, scope, mode string, rng *rand.Rand) ([]Action, error) {
-	if mode != "ahead" && mode != "more" {
+	if mode != "ahead" && mode != "more" && mode != "all" {
 		mode = "due"
 	}
 	if scope != "" && d.TopicName(scope) == "" {
@@ -37,6 +37,9 @@ func StartSession(st *State, d *deck.Deck, now time.Time, scope, mode string, rn
 		return nil, ErrNothing
 	}
 	name := "All topics"
+	if mode == "all" {
+		name = "Every formula"
+	}
 	if scope != "" {
 		name = d.TopicName(scope)
 	}
