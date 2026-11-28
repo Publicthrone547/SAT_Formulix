@@ -46,8 +46,16 @@ func StartSession(st *State, d *deck.Deck, now time.Time, scope, mode, kind stri
 	if scope != "" {
 		name = d.TopicName(scope)
 	}
+	// A session never opens with the card the previous one opened with.
+	if st.Settings.Order != "topic" && rng != nil && len(q) > 1 && q[0].Kind == "card" && q[0].ID == st.lastFirst {
+		j := 1 + rng.IntN(len(q)-1)
+		q[0], q[j] = q[j], q[0]
+	}
 	st.Session = &Session{Scope: scope, Mode: mode, Kind: kind, TopicName: name, Queue: q, Chosen: -1}
 	advance(st, d, rng)
+	if cur := st.Session.Current; cur != nil && cur.Kind == "card" {
+		st.lastFirst = cur.ID
+	}
 	return []Action{{Kind: "clear"}}, nil
 }
 
