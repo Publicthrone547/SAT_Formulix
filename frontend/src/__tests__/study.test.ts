@@ -15,6 +15,7 @@ vi.mock("../api", () => {
     initApi: async () => {},
   };
 });
+vi.mock("../diag", () => ({ box: () => "", reportOnce: () => {}, report: () => {} }));
 vi.mock("../store", async () => {
   const { ref } = await import("vue");
   return { run: (p: Promise<unknown>) => p, view: ref("today"), snap: ref(null) };
@@ -93,6 +94,15 @@ describe("Study keys", () => {
     key("Escape");
     await flushPromises();
     expect(calls).toEqual([["LeaveSession", []]]);
+    w.unmount();
+  });
+
+  it("counts right answers in a row, skipping notes", async () => {
+    const rail = ["right", "wrong", "right", "read", "right", "current", "ahead"];
+    const w = mount(Study, { props: { s: session({ rail }) }, attachTo: document.body });
+    expect(w.find(".combo").text()).toBe("2 in a row");
+    await w.setProps({ s: session({ rail: ["right", "wrong", "current"] }) });
+    expect(w.find(".combo").exists()).toBe(false);
     w.unmount();
   });
 });

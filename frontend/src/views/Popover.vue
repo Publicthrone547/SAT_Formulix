@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The panel under the menu bar item: how many are due, Study now, the run
-// through every formula, progress and the reminder controls.
+// The panel under the menu bar item: how many are due, the board, the two
+// ways to study and the reminder controls.
 import { computed, onMounted } from "vue";
 import { api, useMock } from "../api";
 import { initStore, snap } from "../store";
-import { topicColours } from "../palette";
+import Board from "../components/Board.vue";
 import ReminderControls from "../components/ReminderControls.vue";
 
 onMounted(initStore);
@@ -12,67 +12,63 @@ onMounted(initStore);
 const framed = useMock;
 
 const t = computed(() => snap.value?.today);
-const bar = Object.values(topicColours).map((c) => c.fill);
-const dueWord = computed(() => (t.value?.due === 1 ? "formula is due" : "formulas are due"));
-const known = computed(() => (t.value ? Math.round((100 * t.value.known) / Math.max(1, t.value.totalCards)) : 0));
+const idle = computed(() => !!t.value && t.value.due + t.value.newReady === 0);
 
-function study() {
-  api.OpenMain(true);
-}
-async function all() {
-  await api.StartSession("", "all", "choose");
+async function go(kind: string) {
+  await api.StartSession("", idle.value ? "ahead" : "due", kind);
   api.OpenMain(false);
 }
 </script>
 
 <template>
   <div v-if="snap && t" class="pop" :class="{ framed }">
-    <div class="colourbar" aria-hidden="true"><span v-for="c in bar" :key="c" :style="{ background: c }" /></div>
     <header class="ph">
       <span class="wordmark">Formulix</span>
-      <span class="label soft">{{ t.known }} of {{ t.totalCards }} known</span>
+      <button class="link small" type="button" @click="api.OpenMain(false)">Open the window</button>
     </header>
 
-    <section class="due">
-      <span class="n">{{ t.due }}</span>
-      <span class="w">{{ dueWord }}</span>
+    <section class="hero">
+      <div class="due">
+        <span class="n num">{{ t.due }}</span>
+        <span class="w">{{ t.due === 1 ? "formula is due" : "formulas are due" }}</span>
+        <span class="faint small num">{{ t.lit }} of {{ t.totalCards }} lit</span>
+      </div>
+      <div class="mini"><Board /></div>
     </section>
-    <div class="meter" role="img" :aria-label="`${known}% known`">
-      <span :style="{ width: `${known}%` }" />
-    </div>
 
     <div class="acts">
-      <button class="btn" type="button" @click="study">{{ t.due || t.newReady ? "Study now" : "Study ahead" }}</button>
-      <button class="btn ghost" type="button" @click="all">Go through all</button>
+      <button class="btn" type="button" @click="go('choose')">{{ idle ? "Choose ahead" : "Choose now" }}</button>
+      <button class="btn quiet" type="button" :disabled="!t.writeTotal" @click="go('write')">Write</button>
     </div>
 
-    <ReminderControls compact />
+    <section class="panel"><ReminderControls compact /></section>
 
     <footer class="pf">
-      <button class="link" type="button" @click="api.OpenMain(false)">Open Formulix</button>
-      <button class="link danger" type="button" @click="api.Quit()">Quit</button>
+      <span v-if="t.streak" class="faint small"><span class="num">{{ t.streak }}</span> {{ t.streak === 1 ? "day" : "days" }} in a row</span>
+      <button class="link small danger" type="button" @click="api.Quit()">Quit Formulix</button>
     </footer>
   </div>
 </template>
 
 <style scoped>
 .pop {
-  position: relative;
   height: 100vh;
-  background: var(--paper);
-  padding: 20px 18px 14px;
+  background: var(--bg);
+  padding: 16px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   overflow: hidden;
 }
-.pop.framed { width: 340px; height: 470px; box-shadow: 0 0 0 1px #ccc; }
-.ph { display: flex; align-items: baseline; justify-content: space-between; }
-.due { display: flex; align-items: baseline; gap: 10px; }
-.due .n { font-size: 56px; line-height: 0.9; font-weight: 700; font-stretch: 85%; color: var(--ink); font-variant-numeric: tabular-nums; }
-.due .w { font-size: 18px; font-weight: 600; }
-.meter { flex: none; height: 8px; background: var(--ink-tint-strong); }
-.meter span { display: block; height: 100%; background: var(--fill); }
-.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pf { margin-top: auto; display: flex; justify-content: space-between; }
+.pop.framed { width: 340px; height: 500px; box-shadow: 0 0 0 1px var(--line-2); }
+.ph { display: flex; align-items: center; justify-content: space-between; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 14px; align-items: center; }
+.due { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.due .n { font-size: 72px; line-height: 0.88; font-weight: 800; font-stretch: 78%; color: var(--amber); }
+.due .w { font-size: 16px; font-weight: 600; margin-top: 6px; }
+.mini { width: 132px; height: 132px; }
+.acts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.panel { padding: 14px; }
+.pf { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+.pf .link { margin-left: auto; }
 </style>

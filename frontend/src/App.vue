@@ -2,7 +2,6 @@
 import { computed, onMounted } from "vue";
 import { error, initStore, snap, view } from "./store";
 import { useMock } from "./api";
-import { paint, topicColours } from "./palette";
 import Study from "./views/Study.vue";
 import Today from "./views/Today.vue";
 import Library from "./views/Library.vue";
@@ -20,43 +19,68 @@ onMounted(() => {
 });
 
 const session = computed(() => snap.value?.session ?? null);
-// While studying, the whole window takes the colour of the current topic.
-const topic = computed(() => session.value?.item?.topic ?? "");
-const bar = Object.values(topicColours).map((c) => c.fill);
+const streak = computed(() => snap.value?.today.streak ?? 0);
+const tabs = [
+  { id: "today", label: "Today" },
+  { id: "library", label: "Formulas" },
+  { id: "settings", label: "Settings" },
+] as const;
 </script>
 
 <template>
   <Popover v-if="isPopover" />
-  <div v-else class="desk" :class="{ studying: !!session }" :style="paint(topic)">
-    <div class="titlebar drag" />
-    <main class="sheet">
-      <template v-if="snap">
-        <Study v-if="session" :s="session" />
-        <template v-else>
-          <div class="colourbar" aria-hidden="true"><span v-for="c in bar" :key="c" :style="{ background: c }" /></div>
-          <header class="masthead">
-            <button class="wordmark plain" type="button" @click="view = 'today'">Formulix</button>
-            <nav>
-              <button class="link" :class="{ active: view === 'today' }" type="button" @click="view = 'today'">Today</button>
-              <button class="link" :class="{ active: view === 'library' }" type="button" @click="view = 'library'">
-                All formulas
-              </button>
-              <button class="link" :class="{ active: view === 'settings' }" type="button" @click="view = 'settings'">
-                Settings
-              </button>
-            </nav>
-          </header>
-          <Today v-if="view === 'today'" />
-          <Library v-else-if="view === 'library'" />
-          <Settings v-else />
-        </template>
-      </template>
+  <template v-else-if="snap">
+    <Study v-if="session" :s="session" />
+    <div v-else class="app">
+      <header class="bar drag">
+        <span class="wordmark">Formulix</span>
+        <nav>
+          <button v-for="t in tabs" :key="t.id" class="tab" :class="{ on: view === t.id }" type="button" @click="view = t.id">
+            {{ t.label }}
+          </button>
+        </nav>
+        <span v-if="streak > 0" class="streak" :title="`You studied ${streak} ${streak === 1 ? 'day' : 'days'} in a row`">
+          <span class="cell l4" />
+          <span class="num">{{ streak }}</span> {{ streak === 1 ? "day" : "days" }} in a row
+        </span>
+      </header>
       <p v-if="error" class="apperr">{{ error }}</p>
-    </main>
-  </div>
+      <main class="view">
+        <Today v-if="view === 'today'" />
+        <Library v-else-if="view === 'library'" />
+        <Settings v-else />
+      </main>
+    </div>
+  </template>
 </template>
 
 <style scoped>
-.plain { background: none; border: none; padding: 0; cursor: pointer; }
-.apperr { margin: 16px 0 0; color: var(--mark); font-size: 14px; }
+.app { height: 100vh; display: flex; flex-direction: column; }
+.bar {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 0 var(--pad) 0 92px; /* room for the window's traffic lights */
+  border-bottom: 1px solid var(--line);
+}
+nav { display: flex; gap: 4px; }
+.tab {
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+  font-weight: 500;
+  cursor: pointer;
+}
+.tab:hover { color: var(--text); }
+.tab.on { color: var(--text); background: var(--panel-2); }
+.streak { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+.streak .cell { width: 12px; --glow: 6px; }
+.streak .num { color: var(--text); font-weight: 700; }
+.view { flex: 1; min-height: 0; }
+.apperr { padding: 8px var(--pad); color: var(--bad); font-size: 13px; background: var(--panel); }
 </style>

@@ -25,14 +25,14 @@ const shapes = computed(() => figures[props.id]?.() ?? []);
 </template>
 
 <style scoped>
-.fig { width: 200px; height: 150px; overflow: visible; flex: none; }
-path { fill: none; stroke: var(--graphite); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-path.dash { stroke-dasharray: 4 4; stroke-linecap: butt; }
-path.ask { stroke: var(--ink); stroke-width: 2.5; }
+.fig { width: clamp(180px, 17vw, 260px); height: auto; aspect-ratio: 4 / 3; overflow: visible; flex: none; }
+path { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
+path.dash { stroke-dasharray: 4 4; stroke-linecap: butt; opacity: 0.6; }
+path.ask { stroke: var(--amber); stroke-width: 2.5; opacity: 1; }
 path.ask.dash { stroke-dasharray: none; }
-text { fill: var(--graphite); }
+text { fill: var(--text); }
 .math { font-family: KaTeX_Math, serif; font-style: italic; font-size: 16px; }
 .main { font-family: KaTeX_Main, serif; font-size: 13px; }
-.word { font-family: var(--sans); font-size: 11px; font-stretch: 85%; fill: var(--graphite-soft); }
-text.ask { fill: var(--ink); font-family: var(--sans); font-weight: 700; font-size: 15px; }
+.word { font-family: var(--sans); font-size: 11px; font-stretch: 85%; fill: var(--text-2); }
+text.ask { fill: var(--amber); font-family: var(--sans); font-weight: 700; font-size: 15px; }
 </style>

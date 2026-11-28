@@ -30,6 +30,15 @@ export function AnswerWritten(text: string, correct: boolean): $CancellablePromi
 }
 
 /**
+ * ClientLog writes a line from the window into the log: that it rendered,
+ * what it measured, or an error it caught. The log is how the interface is
+ * checked without watching the screen.
+ */
+export function ClientLog(msg: string): $CancellablePromise<void> {
+    return $Call.ByID(2132675541, msg);
+}
+
+/**
  * Confirm schedules the current item; 0 = do not repeat (notes only).
  */
 export function Confirm(minutes: number): $CancellablePromise<core$0.Snapshot> {

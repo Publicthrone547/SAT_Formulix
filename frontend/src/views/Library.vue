@@ -1,12 +1,12 @@
 <script setup lang="ts">
-// All formulas: every card and note, grouped by topic, searchable, with
+// Formulas: every card and note, grouped by topic, searchable, with
 // rescheduling, setting aside and starting over.
-import { computed, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { api, errMsg, type Chip, type LibraryItem } from "../api";
-import { error, run, snap } from "../store";
+import { error, focusCard, run, snap } from "../store";
 import { dueText, otherMinutes } from "../format";
 import { useNow } from "../clock";
-import Bubble from "../components/Bubble.vue";
+import { cellClass, cells, cellWords } from "../board";
 import Rich from "../components/Rich.vue";
 import RepeatBar from "../components/RepeatBar.vue";
 
@@ -18,6 +18,7 @@ const chipSel = ref(-1);
 const otherValue = ref("2");
 const otherUnit = ref<"minutes" | "hours" | "days">("days");
 const now = useNow();
+const list = ref<HTMLElement | null>(null);
 
 async function load() {
   try {
@@ -26,7 +27,23 @@ async function load() {
     error.value = errMsg(e);
   }
 }
-onMounted(load);
+
+// A click on a cell of the board lands here with that card open.
+async function showFocused() {
+  const id = focusCard.value;
+  if (!id) return;
+  focusCard.value = "";
+  search.value = "";
+  filter.value = "all";
+  await nextTick();
+  open.value = id;
+  await nextTick();
+  list.value?.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: "center" });
+}
+onMounted(async () => {
+  await load();
+  showFocused();
+});
 
 const chips: Chip[] = [
   { label: "1 day", minutes: 1440 },
@@ -39,9 +56,12 @@ const chips: Chip[] = [
 const filters = [
   { id: "all", label: "All" },
   { id: "due", label: "Due" },
-  { id: "trouble", label: "Trouble" },
+  { id: "trouble", label: "Needs work" },
   { id: "aside", label: "Set aside" },
 ] as const;
+
+const byId = computed(() => new Map(cells.value.map((c) => [c.id, c])));
+const light = (it: LibraryItem) => byId.value.get(it.id) ?? { status: it.status, level: 0 };
 
 const groups = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -59,12 +79,10 @@ const groups = computed(() => {
   };
   const topics = snap.value?.today.topics ?? [];
   return topics
-    .map((t) => ({ id: t.id, name: t.name, items: items.value.filter((it) => it.topic === t.id && pass(it)) }))
+    .map((t) => ({ id: t.id, name: t.name, lit: t.lit, total: (t.bubbles ?? []).length, items: items.value.filter((it) => it.topic === t.id && pass(it)) }))
     .filter((g) => g.items.length);
 });
-const shown = computed(() => groups.value.reduce((n, g) => n + g.items.length, 0));
-
-const marks: Record<string, string> = { new: "empty", learning: "half", known: "filled", trouble: "struck", aside: "aside" };
+const shown = computed(() => groups.value.reduce((n, g) => n + g.items.filter((i) => i.kind === "card").length, 0));
 
 function toggle(id: string) {
   open.value = open.value === id ? "" : id;
@@ -106,95 +124,104 @@ watch([search, filter], () => (open.value = ""));
           {{ f.label }}
         </button>
       </div>
+      <span class="faint small num count">{{ shown }} {{ shown === 1 ? "formula" : "formulas" }}</span>
     </div>
 
-    <p v-if="!shown" class="soft empty">No formulas match. Clear the search or choose All.</p>
+    <div ref="list" class="list scroll">
+      <p v-if="!groups.length" class="dim empty">No formulas match. Clear the search or choose All.</p>
 
-    <section v-for="g in groups" :key="g.id" class="group">
-      <h2 class="gname">{{ g.name }}</h2>
-      <ul class="rows">
-        <li v-for="it in g.items" :key="it.id" :class="{ isopen: open === it.id }">
-          <button class="row" type="button" :aria-expanded="open === it.id" @click="toggle(it.id)">
-            <template v-if="it.kind === 'card'">
-              <Bubble small :mark="marks[it.status] ?? 'empty'" />
-              <span class="title">{{ it.title }}</span>
-              <Rich class="ans" :html="it.a" />
-              <span class="label meta">{{ it.tier === "A" ? "Very common" : "Less common" }}</span>
-              <span class="label meta when">{{ it.status === "aside" ? "set aside" : dueText(it.dueAt, now) }}</span>
-            </template>
-            <template v-else>
-              <span class="notemark label">Note</span>
-              <span class="title">{{ it.title }}</span>
-              <span />
-              <span />
-              <span class="label meta when">{{ it.read ? "read" : "not read yet" }}</span>
-            </template>
-          </button>
+      <section v-for="g in groups" :key="g.id" class="group">
+        <h2 class="gname">{{ g.name }} <span class="faint num">{{ g.lit }}/{{ g.total }} lit</span></h2>
+        <ul class="rows">
+          <li v-for="it in g.items" :key="it.id" :data-id="it.id" :class="{ isopen: open === it.id }">
+            <button class="row" type="button" :aria-expanded="open === it.id" @click="toggle(it.id)">
+              <template v-if="it.kind === 'card'">
+                <span class="cell" :class="cellClass(light(it))" :title="cellWords(light(it))" />
+                <span class="title">{{ it.title }}</span>
+                <Rich class="ans" :html="it.a" />
+                <span class="meta">{{ it.tier === "A" ? "Very common" : "Less common" }}</span>
+                <span class="meta when num" :class="{ due: it.dueAt > 0 && it.dueAt <= now && it.status !== 'aside' }">
+                  {{ it.status === "aside" ? "set aside" : dueText(it.dueAt, now) }}
+                </span>
+              </template>
+              <template v-else>
+                <span class="notemark">Note</span>
+                <span class="title">{{ it.title }}</span>
+                <span />
+                <span />
+                <span class="meta when">{{ it.read ? "read" : "not read yet" }}</span>
+              </template>
+            </button>
 
-          <div v-if="open === it.id" class="detail">
-            <template v-if="it.kind === 'card'">
-              <Rich tag="p" class="dq" :html="it.q" />
-              <Rich tag="p" class="da" :html="it.a" />
-              <Rich v-if="it.why" tag="p" class="dw" :html="it.why" />
-              <p v-if="it.sheet" class="label soft">On the reference sheet</p>
-              <RepeatBar
-                v-model:value="otherValue"
-                v-model:unit="otherUnit"
-                label="Repeat in"
-                :chips="chips"
-                :selected="chipSel"
-                @select="(i) => choose(it.id, i)"
-                @submit="submitOther(it.id)"
-              />
-              <div class="acts">
-                <button v-if="it.status === 'aside'" class="link" type="button" @click="after(api.SetAside(it.id, false))">Bring back</button>
-                <button v-else class="link" type="button" @click="after(api.SetAside(it.id, true))">Set aside</button>
-                <button v-if="it.status !== 'new' || it.dueAt" class="link danger" type="button" @click="after(api.ResetCard(it.id))">Start over</button>
-              </div>
-            </template>
-            <Rich v-else tag="p" class="dw" :html="it.a" />
-          </div>
-        </li>
-      </ul>
-    </section>
+            <div v-if="open === it.id" class="detail">
+              <template v-if="it.kind === 'card'">
+                <Rich tag="p" class="dq" :html="it.q" />
+                <Rich tag="p" class="da" :html="it.a" />
+                <Rich v-if="it.why" tag="p" class="dw" :html="it.why" />
+                <p class="dim small">{{ cellWords(light(it)) }}<template v-if="it.sheet">, on the reference sheet</template></p>
+                <RepeatBar
+                  v-model:value="otherValue"
+                  v-model:unit="otherUnit"
+                  label="Repeat in"
+                  :chips="chips"
+                  :selected="chipSel"
+                  @select="(i) => choose(it.id, i)"
+                  @submit="submitOther(it.id)"
+                />
+                <div class="acts">
+                  <button v-if="it.status === 'aside'" class="btn quiet sm" type="button" @click="after(api.SetAside(it.id, false))">Bring back</button>
+                  <button v-else class="btn quiet sm" type="button" @click="after(api.SetAside(it.id, true))">Set aside</button>
+                  <button v-if="it.status !== 'new' || it.dueAt" class="link danger small" type="button" @click="after(api.ResetCard(it.id))">Start over</button>
+                </div>
+              </template>
+              <Rich v-else tag="p" class="dw" :html="it.a" />
+            </div>
+          </li>
+        </ul>
+      </section>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.tools { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-bottom: 22px; }
-.search { flex: 1; min-width: 220px; height: 36px; font-size: 16px; }
-.search::placeholder { color: var(--graphite-soft); }
-.chips { display: flex; gap: 6px; }
-.empty { margin: 10px 0; }
-.group { margin-bottom: 26px; }
-.gname { font-size: 16px; font-weight: 600; margin: 0 0 6px; }
-.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink-rule); }
-.rows > li { border-bottom: 1px solid var(--ink-rule); }
-.rows > li.isopen { background: var(--ink-tint); }
+.lib { height: 100%; display: flex; flex-direction: column; }
+.tools { flex: none; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: var(--gap) var(--pad) 14px; }
+.search { flex: 1; min-width: 220px; max-width: 520px; height: 40px; font-size: 15px; }
+.count { margin-left: auto; }
+.list { flex: 1; min-height: 0; padding: 0 var(--pad) var(--pad); }
+.empty { padding: 20px 0; }
+.group { margin-bottom: 28px; }
+.gname { font-size: 15px; font-weight: 700; padding: 8px 0; position: sticky; top: 0; background: var(--bg); z-index: 1; display: flex; gap: 12px; align-items: baseline; }
+.gname .faint { font-size: 12px; font-weight: 500; }
+.rows > li { border-radius: 10px; }
+.rows > li + li { margin-top: 2px; }
+.rows > li.isopen { background: var(--panel); }
 .row {
   width: 100%;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1.3fr) minmax(0, 1fr) 84px 76px;
+  grid-template-columns: 16px minmax(0, 1.3fr) minmax(0, 1fr) 96px 92px;
   align-items: center;
-  gap: 12px;
-  padding: 9px 6px;
-  min-height: 44px;
+  gap: 14px;
+  padding: 8px 12px;
+  min-height: 46px;
   background: none;
   border: none;
+  border-radius: 10px;
   text-align: left;
   cursor: pointer;
 }
-.row:hover { background: var(--ink-tint); }
-.row:focus-visible { outline-offset: -2px; }
+.row:hover { background: var(--panel); }
+.row .cell { width: 14px; --glow: 5px; }
 .title { font-size: 15px; line-height: 1.3; }
-.ans { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meta { color: var(--graphite-soft); }
+.ans { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+.ans :deep(.katex) { font-size: 1.05em; }
+.meta { color: var(--text-3); font-size: 12px; }
 .when { text-align: right; }
-.notemark { font-size: 11px; }
-.detail { padding: 4px 36px 18px; display: flex; flex-direction: column; gap: 10px; }
-.detail p { margin: 0; }
+.when.due { color: var(--amber); font-weight: 600; }
+.notemark { font-size: 10px; color: var(--text-3); font-weight: 600; }
+.detail { padding: 6px 42px 18px; display: flex; flex-direction: column; gap: 12px; }
 .dq { font-weight: 600; font-size: 17px; }
-.da :deep(.katex) { font-size: 22px; }
-.dw { max-width: 62ch; line-height: 1.55; }
-.acts { display: flex; gap: 22px; }
+.da :deep(.katex) { font-size: 26px; }
+.dw { max-width: 70ch; line-height: 1.55; color: var(--text-2); }
+.acts { display: flex; gap: 18px; align-items: center; }
 </style>

@@ -38,6 +38,8 @@ const st = {
   cards: new Map<string, CS>(),
   notes: new Map<string, { read: boolean; dueAt: number }>(),
   newToday: 0,
+  answeredNow: 0,
+  rightNow: 0,
   settings: {
     newPerDay: 999, order: "shuffled", suggest: "steps", fixedMinutes: 1440, showNotes: true, reverse: true,
     includeLessCommon: true, skipSheet: false, remind: true, remindFrom: 540, remindUntil: 1320,
@@ -69,6 +71,13 @@ function status(cs?: CS): string {
   if (cs.intervalMin >= 10080) return "known";
   if (cs.wrong >= 2) return "trouble";
   return "learning";
+}
+function level(cs?: CS): number {
+  if (!cs || cs.seen === 0) return 0;
+  if (cs.intervalMin >= 10080) return 4;
+  if (cs.intervalMin >= 4320) return 3;
+  if (cs.intervalMin >= 1440) return 2;
+  return 1;
 }
 const isDue = (cs?: CS) => !!cs && !cs.aside && cs.dueAt > 0 && cs.dueAt <= now();
 const isNew = (cs?: CS) => !cs || (cs.seen === 0 && cs.dueAt === 0);
@@ -191,7 +200,11 @@ function today() {
       id: t.id, name: t.name,
       due: cs.filter((c) => eligible(c) && isDue(st.cards.get(c.id))).length,
       new: cs.filter((c) => eligible(c) && isNew(st.cards.get(c.id))).length,
-      bubbles: cs.map((c) => ({ id: c.id, title: c.title, status: status(st.cards.get(c.id)) })),
+      lit: cs.filter((c) => level(st.cards.get(c.id)) > 0).length,
+      writable: cs.filter((c) => c.write && eligible(c)).length,
+      writeDue: cs.filter((c) => c.write && eligible(c) && isDue(st.cards.get(c.id))).length,
+      writeNew: cs.filter((c) => c.write && eligible(c) && isNew(st.cards.get(c.id))).length,
+      bubbles: cs.map((c) => ({ id: c.id, title: c.title, status: status(st.cards.get(c.id)), level: level(st.cards.get(c.id)) })),
     };
   });
   return {
@@ -206,6 +219,10 @@ function today() {
     learning: deck.cards.filter((c) => status(st.cards.get(c.id)) === "learning").length,
     trouble: deck.cards.filter((c) => status(st.cards.get(c.id)) === "trouble").length,
     new: deck.cards.filter((c) => status(st.cards.get(c.id)) === "new").length,
+    lit: deck.cards.filter((c) => level(st.cards.get(c.id)) > 0).length,
+    streak: state === "first" ? 0 : 3,
+    answeredToday: state === "first" ? 0 : 24 + st.answeredNow,
+    rightToday: state === "first" ? 0 : 21 + st.rightNow,
     topics,
   };
 }
@@ -289,6 +306,8 @@ export const service = {
       });
       st.cards.set(it.id, cs);
       s.answered++;
+      st.answeredNow++;
+      if (correct) st.rightNow++;
       if (correct) s.right++;
       else if (!s.missed.includes(it.id)) s.missed.push(it.id);
       s.results.push(correct ? "right" : "wrong");
@@ -367,6 +386,7 @@ export const service = {
     return ok(snapshot());
   },
   TestReminder: () => Promise.resolve(),
+  ClientLog: () => Promise.resolve(),
   OpenMain: () => Promise.resolve(),
   HidePopover: () => Promise.resolve(),
   Quit: () => Promise.resolve(),
@@ -380,12 +400,19 @@ const params = typeof location !== "undefined" ? new URLSearchParams(location.se
 function seed() {
   const set = (id: string, cs: Partial<CS>) =>
     st.cards.set(id, { step: 2, dueAt: now() + 86_400_000, intervalMin: 1440, seen: 2, right: 2, wrong: 0, aside: false, ...cs });
+  // A board part of the way there: the first topics are the furthest along.
+  let r = 7;
+  const rnd = () => ((r = (r * 1103515245 + 12345) >>> 0) / 2 ** 32);
   deck.cards.forEach((c, i) => {
-    if (i % 3 === 0) set(c.id, { step: 4, intervalMin: 10080, dueAt: now() + 5 * 86_400_000 });
-    else if (i % 7 === 1) set(c.id, { dueAt: now() - (i + 1) * MIN, step: 1, intervalMin: 10 });
-    else if (i % 11 === 2) set(c.id, { wrong: 3, seen: 4, intervalMin: 10, dueAt: now() + 40 * MIN });
-    else if (i % 5 === 1) set(c.id, {});
+    const x = i + rnd() * 26 - 13;
+    if (x < 30) set(c.id, { step: 4, intervalMin: 10080, seen: 5, right: 5, dueAt: now() + 5 * 86_400_000 });
+    else if (x < 55) set(c.id, { step: 3, intervalMin: 4320, seen: 4, right: 4, dueAt: now() + 2 * 86_400_000 });
+    else if (x < 78) set(c.id, { step: 2, intervalMin: 1440, dueAt: rnd() < 0.35 ? now() - (i + 1) * MIN : now() + 86_400_000 });
+    else if (x < 100) set(c.id, { step: 1, intervalMin: 10, seen: 1, right: 1, dueAt: rnd() < 0.5 ? now() - (i + 1) * MIN : now() + 40 * MIN });
   });
+  for (const id of ["slant-pyramid", "ceq-general-center", "cofn", "sim-parallel"]) {
+    set(id, { wrong: 3, seen: 4, right: 1, step: 0, intervalMin: 10, dueAt: now() + 20 * MIN });
+  }
   set(deck.cards[4].id, { aside: true });
   st.newToday = 7;
   st.notes.set("n-semicircle", { read: true, dueAt: 0 });

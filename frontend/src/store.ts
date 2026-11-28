@@ -10,6 +10,11 @@ export const error = ref("");
 /** The view shown when no session is open. */
 export const view = ref<"today" | "library" | "settings">("today");
 
+/** The topic chosen on Today ("" for every topic), and the card to open in
+ *  the list of formulas after a click on its cell. */
+export const scope = ref("");
+export const focusCard = ref("");
+
 let started = false;
 
 export async function initStore() {

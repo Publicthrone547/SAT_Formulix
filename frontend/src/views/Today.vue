@@ -1,66 +1,71 @@
 <script setup lang="ts">
-// Today: what is waiting, how far through the deck you are, the reminders,
-// and each topic's progress as a strip of bubbles in its own colour.
-import { computed, watch } from "vue";
+// Today: the board of every formula, and what to do next. Choosing a topic
+// narrows both sections, Choose and Write, to it.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { api } from "../api";
-import { refresh, run, snap } from "../store";
-import { countdown, formulasDue } from "../format";
+import { focusCard, refresh, run, scope, snap, view } from "../store";
+import { countdown } from "../format";
 import { useNow } from "../clock";
-import { paint } from "../palette";
-import Bubble from "../components/Bubble.vue";
-import BubbleStrip from "../components/BubbleStrip.vue";
+import { cellWords, wake, type Cell } from "../board";
+import Board from "../components/Board.vue";
 import ReminderControls from "../components/ReminderControls.vue";
+import { box, reportOnce } from "../diag";
 
 const now = useNow();
 const t = computed(() => snap.value!.today);
+const topics = computed(() => t.value.topics ?? []);
+const sel = computed(() => topics.value.find((x) => x.id === scope.value) ?? null);
 
-const lead = computed(() =>
-  t.value.firstRun ? `${t.value.totalCards} formulas, each one found in real Digital SAT questions.` : formulasDue(t.value.due),
-);
-const second = computed(() => {
-  if (t.value.firstRun) return "Start with every one of them, or one topic at a time.";
-  if (t.value.newReady === 1) return "1 new one is ready.";
-  return t.value.newReady > 0 ? `${t.value.newReady} new ones are ready.` : "No new formulas left for today.";
+const playWake = !wake.played;
+wake.played = true;
+
+// The headline: how much of the board is lit.
+const sub = computed(() => {
+  const { lit, totalCards: total, known, trouble } = t.value;
+  if (lit === 0) return "Every formula you answer lights a cell. Light all of them.";
+  const work = trouble ? `, ${trouble} ${trouble === 1 ? "needs" : "need"} work` : "";
+  if (lit < total) return `${total - lit} still dark. ${known} solid${work}.`;
+  return known < total ? `The whole board is lit. ${known} solid so far${work}.` : "The whole board is lit, and every cell is solid.";
 });
 
-const ahead = computed(() => t.value.due === 0 && t.value.newReady === 0);
-const button = computed(() => {
-  if (t.value.firstRun && t.value.newReady > 0) return `Start with ${t.value.newReady}`;
-  return ahead.value ? "Study ahead" : "Study now";
+// The cell under the pointer, and the topic a chip is pointing at.
+const hover = ref<Cell | null>(null);
+const hoverTopic = ref("");
+function pick(c: Cell) {
+  focusCard.value = c.id;
+  view.value = "library";
+}
+
+// The two sections.
+type Kind = "choose" | "write";
+const counts = computed(() => {
+  const s = sel.value;
+  return {
+    choose: { due: s ? s.due : t.value.due, fresh: s ? s.new : t.value.newReady, total: s ? (s.bubbles ?? []).filter((b) => b.status !== "aside").length : t.value.known + t.value.learning + t.value.trouble + t.value.new },
+    write: { due: s ? s.writeDue : t.value.writeDue, fresh: s ? s.writeNew : t.value.writeNew, total: s ? s.writable : t.value.writeTotal },
+  };
 });
-const canStart = computed(() => !ahead.value || t.value.canAhead);
-const eligible = computed(() => t.value.known + t.value.learning + t.value.trouble + t.value.new);
-
-function start() {
-  run(api.StartSession("", ahead.value ? "ahead" : "due", "choose"));
-}
-function startAll() {
-  run(api.StartSession("", "all", "choose"));
-}
-function startTopic(id: string) {
-  run(api.StartSession(id, "due", "choose"));
-}
-
-// The second section: write the formula yourself.
-const writeAhead = computed(() => t.value.writeDue === 0 && t.value.writeNew === 0);
-function startWrite() {
-  run(api.StartSession("", writeAhead.value ? "ahead" : "due", "write"));
-}
-function startWriteAll() {
-  run(api.StartSession("", "all", "write"));
-}
-function waiting(due: number, fresh: number): string {
+function waiting(k: Kind): string {
+  const { due, fresh } = counts.value[k];
   const parts: string[] = [];
   if (due) parts.push(`${due} due`);
   if (fresh) parts.push(`${fresh} new`);
-  return parts.length ? parts.join(", ") : "Nothing waiting";
+  return parts.length ? parts.join(", ") : "nothing waiting";
+}
+const idle = (k: Kind) => counts.value[k].due + counts.value[k].fresh === 0;
+function start(k: Kind) {
+  if (!counts.value[k].total) return;
+  run(api.StartSession(scope.value, idle(k) ? "ahead" : "due", k));
+}
+function startAll(k: Kind) {
+  if (!counts.value[k].total) return;
+  run(api.StartSession(scope.value, "all", k));
 }
 
-function count(due: number, fresh: number): string {
-  if (due > 0) return `${due} due`;
-  if (fresh > 0) return `${fresh} new`;
-  return "done";
-}
+const today = computed(() => {
+  const a = t.value.answeredToday;
+  return { answered: a, right: a ? Math.round((100 * t.value.rightToday) / a) : 0 };
+});
 
 const left = computed(() => (t.value.nextDueAt ? t.value.nextDueAt - now.value : 0));
 // When the countdown runs out, ask for a fresh snapshot.
@@ -71,145 +76,197 @@ watch(
   },
 );
 
-const stats = computed(() => [
-  { mark: "filled", n: t.value.known, label: "known" },
-  { mark: "half", n: t.value.learning, label: "learning" },
-  { mark: "struck", n: t.value.trouble, label: "trouble" },
-  { mark: "empty", n: t.value.new, label: "new" },
-]);
-const share = computed(() => (t.value.totalCards ? Math.round((100 * t.value.known) / t.value.totalCards) : 0));
+function onKey(e: KeyboardEvent) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = e.target as HTMLElement | null;
+  if (el && (el.tagName === "INPUT" || el.tagName === "SELECT")) return;
+  if (e.key === "c" || e.key === "C") start("choose");
+  else if (e.key === "w" || e.key === "W") start("write");
+}
+onMounted(() => {
+  window.addEventListener("keydown", onKey);
+  reportOnce("today", () => {
+    const cells = document.querySelectorAll(".today .board .cell").length;
+    const cq = CSS.supports("width", "1cqw") && CSS.supports("container-type", "size");
+    const mix = CSS.supports("color", "color-mix(in srgb, red 50%, blue)");
+    return `today window=${innerWidth}x${innerHeight} board=${box(".today .board")} cells=${cells} side=${box(".today .side")} cq=${cq} colormix=${mix}`;
+  });
+});
+onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
-const legend = [
-  { mark: "empty", label: "new" },
-  { mark: "half", label: "learning" },
-  { mark: "filled", label: "known" },
-  { mark: "struck", label: "trouble" },
-  { mark: "aside", label: "set aside" },
-];
+const legend = ["l0", "l1", "l2", "l3", "l4"];
 </script>
 
 <template>
   <section class="today">
-    <p v-if="snap?.notice" class="notice">{{ snap.notice }}</p>
-    <h1 class="lead">{{ lead }}</h1>
-    <p v-if="second" class="second">{{ second }}</p>
-    <div class="sections">
-      <section class="sec choose" :style="paint('')">
-        <header>
-          <span class="ico" aria-hidden="true"><Bubble mark="empty" label="1" /><Bubble mark="filled" /><Bubble mark="empty" label="3" /></span>
-          <h2>Choose</h2>
+    <div class="left">
+      <div class="stack">
+        <header class="head">
+          <p class="lit">
+            <span class="big num">{{ t.lit }}</span>
+            <span class="of">of {{ t.totalCards }} lit</span>
+          </p>
+          <p class="sub">{{ sub }}</p>
         </header>
-        <p class="what">Pick the right formula out of four.</p>
-        <p class="label wait">{{ waiting(t.due, t.newReady) }}</p>
-        <div class="row">
-          <button class="btn" type="button" :disabled="!canStart" @click="start">{{ button }}</button>
-          <button class="btn ghost" type="button" :disabled="!eligible" @click="startAll">All {{ eligible }}</button>
-        </div>
-      </section>
-      <section class="sec writesec" :style="paint('similar')">
-        <header>
-          <svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z M14.5 6.5l3 3" /></svg>
-          <h2>Write</h2>
-        </header>
-        <p class="what">Type the formula yourself, like 4/3pir^3.</p>
-        <p class="label wait">{{ waiting(t.writeDue, t.writeNew) }}</p>
-        <div class="row">
-          <button class="btn" type="button" :disabled="writeAhead && !t.canAhead" @click="startWrite">{{ writeAhead ? "Write ahead" : "Write now" }}</button>
-          <button class="btn ghost" type="button" :disabled="!t.writeTotal" @click="startWriteAll">All {{ t.writeTotal }}</button>
-        </div>
-      </section>
-    </div>
 
-    <div class="board">
-      <section class="stats" aria-label="Progress">
-        <p class="big"><span class="num">{{ t.known }}</span> of {{ t.totalCards }} known <span class="pct">{{ share }}%</span></p>
-        <ul>
-          <li v-for="st in stats" :key="st.label">
-            <Bubble :mark="st.mark" />
-            <span class="n">{{ st.n }}</span>
-            <span class="l">{{ st.label }}</span>
+        <div class="boardbox">
+          <Board interactive :wake="playWake" :topic="hoverTopic || scope" @hover="hover = $event" @pick="pick" />
+        </div>
+
+        <ul class="topics scroll">
+          <li>
+            <button class="tchip" :class="{ on: !scope }" type="button" @click="scope = ''">
+              <span class="tn">All topics</span><span class="num">{{ t.lit }}/{{ t.totalCards }}</span>
+            </button>
+          </li>
+          <li v-for="tp in topics" :key="tp.id">
+            <button
+              class="tchip"
+              :class="{ on: scope === tp.id }"
+              type="button"
+              @mouseenter="hoverTopic = tp.id"
+              @mouseleave="hoverTopic = ''"
+              @click="scope = scope === tp.id ? '' : tp.id"
+            >
+              <span class="tn">{{ tp.name }}</span><span class="num">{{ tp.lit }}/{{ (tp.bubbles ?? []).length }}</span>
+            </button>
           </li>
         </ul>
-      </section>
-      <ReminderControls compact />
+
+        <p class="info">
+          <span v-if="hover" class="what"><strong>{{ hover.title }}</strong> <span class="dim">{{ hover.topicName }}, {{ cellWords(hover) }}</span></span>
+          <span v-else class="what faint">Each cell is one formula. Click one to open it.</span>
+          <span class="legend" aria-hidden="true">
+            <span class="faint">new</span><i v-for="l in legend" :key="l" class="cell" :class="l" /><span class="faint">solid</span>
+            <i class="cell trouble gapl" /><span class="faint">needs work</span>
+          </span>
+        </p>
+      </div>
     </div>
 
-    <ul class="topics">
-      <li v-for="tp in t.topics ?? []" :key="tp.id" :style="paint(tp.id)">
-        <button class="topic" type="button" @click="startTopic(tp.id)">
-          <span class="name">{{ tp.name }}</span>
-          <BubbleStrip :bubbles="tp.bubbles ?? []" />
-          <span class="label count" :class="{ due: tp.due > 0 }">{{ count(tp.due, tp.new) }}</span>
-        </button>
-      </li>
-    </ul>
+    <aside class="side scroll">
+      <p v-if="snap?.notice" class="notice">{{ snap.notice }}</p>
 
-    <footer class="foot">
-      <p class="next soft">
-        <template v-if="t.nextDueAt && left > 0">Next one comes back in {{ countdown(left) }}</template>
+      <p class="scopeline">
+        <span class="faint">Studying</span>
+        <strong>{{ sel ? sel.name : `all ${t.totalCards} formulas` }}</strong>
+        <button v-if="sel" class="link small" type="button" @click="scope = ''">Show all topics</button>
       </p>
-      <ul class="legend" aria-label="Legend">
-        <li v-for="l in legend" :key="l.label"><Bubble small :mark="l.mark" /> {{ l.label }}</li>
-      </ul>
-    </footer>
+
+      <section class="panel mode">
+        <div class="mh">
+          <h2>Choose</h2>
+          <span class="wait" :class="{ hot: !idle('choose') }">{{ waiting("choose") }}</span>
+        </div>
+        <p class="dim small">Pick the right formula out of four.</p>
+        <div class="row">
+          <button class="btn" type="button" :disabled="!counts.choose.total" @click="start('choose')">
+            {{ idle("choose") ? "Choose ahead" : "Choose now" }} <span class="kbd">C</span>
+          </button>
+          <button class="btn quiet" type="button" :disabled="!counts.choose.total" @click="startAll('choose')">All {{ counts.choose.total }}</button>
+        </div>
+      </section>
+
+      <section class="panel mode">
+        <div class="mh">
+          <h2>Write</h2>
+          <span class="wait" :class="{ hot: !idle('write') }">{{ counts.write.total ? waiting("write") : "none to write here" }}</span>
+        </div>
+        <p class="dim small">Type the formula yourself, like 4/3pir^3.</p>
+        <div class="row">
+          <button class="btn" type="button" :disabled="!counts.write.total" @click="start('write')">
+            {{ idle("write") ? "Write ahead" : "Write now" }} <span class="kbd">W</span>
+          </button>
+          <button class="btn quiet" type="button" :disabled="!counts.write.total" @click="startAll('write')">All {{ counts.write.total }}</button>
+        </div>
+      </section>
+
+      <section class="panel day" aria-label="Today">
+        <div><span class="n num">{{ today.answered }}</span><span class="l">answered today</span></div>
+        <div><span class="n num">{{ today.answered ? `${today.right}%` : "–" }}</span><span class="l">right</span></div>
+        <div><span class="n num">{{ t.streak }}</span><span class="l">{{ t.streak === 1 ? "day" : "days" }} in a row</span></div>
+      </section>
+
+      <section class="panel"><ReminderControls compact /></section>
+
+      <p v-if="t.nextDueAt && left > 0" class="nextline faint small num">Next one comes back in {{ countdown(left) }}</p>
+    </aside>
   </section>
 </template>
 
 <style scoped>
-.today { display: flex; flex-direction: column; flex: 1; }
-.notice { margin: 0 0 14px; color: var(--mark); font-size: 14px; }
-.second { margin: 6px 0 0; font-size: 18px; color: var(--graphite-soft); }
-.sections { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0 16px; }
-.sec { border: 2px solid var(--ink); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--ink-tint); }
-.sec header { display: flex; align-items: center; gap: 12px; }
-.sec h2 { margin: 0; font-size: 22px; font-weight: 700; color: var(--ink); }
-.ico { display: inline-flex; gap: 3px; }
-.ico :deep(.bubble) { --w: 20px; --h: 15px; }
-.ico :deep(.num) { font-size: 10px; }
-.pen { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.what { margin: 0; font-size: 15px; }
-.wait { color: var(--graphite-soft); }
-.sec .row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-.sec .btn { flex: 1; min-width: 120px; }
-
-.board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
-.stats { padding: 16px 18px; background: var(--graphite); color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-.big { margin: 0; font-size: 17px; font-weight: 600; }
-.big .num { font-size: 40px; line-height: 1; font-weight: 700; font-stretch: 90%; color: var(--fill); font-variant-numeric: tabular-nums; margin-right: 4px; }
-.pct { color: rgba(255, 255, 255, 0.6); font-weight: 500; margin-left: 4px; }
-.stats ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.stats li { --ink: rgba(255, 255, 255, 0.85); --bubble: var(--fill); display: flex; flex-direction: column; gap: 4px; }
-.stats .n { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stats .l { font-size: 12px; font-stretch: 85%; color: rgba(255, 255, 255, 0.65); }
-
-.topics { list-style: none; margin: 0; padding: 0; border-top: 1px solid #d8ddd6; }
-.topics li { border-bottom: 1px solid #d8ddd6; position: relative; }
-.topics li::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 5px; background: var(--fill); }
-.topic {
-  width: 100%;
+.today {
+  height: 100%;
   display: grid;
-  grid-template-columns: 236px 1fr 64px;
-  align-items: center;
-  gap: 18px;
-  padding: 12px 8px 12px 18px;
-  min-height: 48px;
-  background: none;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 420px);
+  gap: var(--pad);
+  padding: var(--gap) var(--pad) var(--pad);
+}
+
+/* The left side: headline, the board, the topics, a line about the cell
+   under the pointer. Narrow: stacked, topics in one scrolling row. Wide:
+   the topics become a list beside the board. */
+.left { min-width: 0; min-height: 0; container-type: size; }
+.stack { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 14px; }
+.lit { display: flex; align-items: baseline; gap: 14px; }
+.big { font-size: clamp(60px, 7.2vw, 112px); line-height: 0.86; font-weight: 800; font-stretch: 78%; color: var(--amber); }
+.of { font-size: clamp(18px, 1.7vw, 28px); font-weight: 600; }
+.sub { margin-top: 10px; color: var(--text-2); font-size: clamp(14px, 1.1vw, 17px); }
+.boardbox { min-height: 0; --place: start; }
+.boardbox :deep(.fit) { place-items: start; }
+
+.topics { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.tchip {
+  height: 32px;
+  padding: 0 10px;
   border: none;
-  text-align: left;
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text-2);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+  transition: color 120ms var(--ease), background-color 120ms var(--ease);
 }
-.topic:hover { background: var(--ink-tint); }
-.topic:focus-visible { outline-offset: -2px; }
-.name { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); }
-.count { text-align: right; color: var(--graphite-soft); }
-.count.due { color: var(--ink); font-weight: 700; }
+.tchip:hover { color: var(--text); background: var(--panel-2); }
+.tchip .num { color: var(--text-3); font-size: 12px; }
+.tchip.on { color: var(--text); background: var(--panel-2); box-shadow: inset 0 0 0 1.5px var(--amber); }
 
-.foot { margin-top: auto; padding-top: 22px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.next { margin: 0; min-height: 1.45em; font-variant-numeric: tabular-nums; }
-.legend { list-style: none; margin: 0; padding: 0; display: flex; gap: 16px; font-size: 13px; font-stretch: 80%; color: var(--graphite-soft); }
-.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.info { min-height: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; }
+.what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.legend .cell { width: 11px; --glow: 4px; }
+.legend .faint { margin: 0 4px; }
+.legend .gapl { margin-left: 10px; }
 
-@media (max-width: 760px) {
-  .board, .sections { grid-template-columns: 1fr; }
+@container (min-width: 620px) {
+  .stack { grid-template-columns: minmax(0, 1fr) minmax(190px, 240px); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--gap); }
+  .head, .info { grid-column: 1 / -1; }
+  .topics { flex-direction: column; overflow-x: visible; overflow-y: auto; align-self: start; max-height: 100%; }
+  .tchip { width: 100%; white-space: normal; height: auto; min-height: 34px; padding: 6px 10px; line-height: 1.25; }
 }
+
+/* The right side: what to do. */
+.side { min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.notice { color: var(--bad); font-size: 13px; }
+.scopeline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; padding: 2px 2px 0; }
+.scopeline .link { margin-left: auto; }
+.mode { display: flex; flex-direction: column; gap: 6px; }
+.mh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mh h2 { font-size: 22px; font-weight: 800; font-stretch: 105%; }
+.wait { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.wait.hot { color: var(--amber); font-weight: 600; }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.row .btn { flex: 1; }
+.row .btn.quiet { flex: 0 0 auto; }
+.day { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.day > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.day .n { font-size: 26px; font-weight: 800; font-stretch: 85%; line-height: 1.1; }
+.day .l { font-size: 12px; color: var(--text-3); }
+.nextline { padding: 0 2px; }
 </style>
