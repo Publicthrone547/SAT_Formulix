@@ -42,8 +42,9 @@ func main() {
 		},
 		Assets: application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Mac: application.MacOptions{
-			// A regular app: a Dock icon and Cmd-Tab. Its window opens only
-			// when asked (Dock, menu bar, a notification, Cmd-Tab).
+			// A regular app: a Dock icon, Cmd-Tab, and a window that stays in
+			// its own place among the others instead of floating over whatever
+			// is in front. It opens only when asked.
 			ActivationPolicy: application.ActivationPolicyRegular,
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
@@ -62,12 +63,9 @@ func main() {
 			InvisibleTitleBarHeight: 38,
 			TitleBar:                application.MacTitleBarHiddenInset,
 			WindowLevel:             application.MacWindowLevelNormal,
-			// When it is opened, the window comes to the Space you are on and
-			// stands over the app in front, full-screen apps included, instead
-			// of switching to another desktop. It never comes up on its own.
-			CollectionBehavior: application.MacWindowCollectionBehaviorMoveToActiveSpace |
-				application.MacWindowCollectionBehaviorFullScreenAuxiliary |
-				application.MacWindowCollectionBehaviorParticipatesInCycle,
+			// A normal window among the others; the green button puts it full
+			// screen in its own Space.
+			CollectionBehavior: application.MacWindowCollectionBehaviorFullScreenPrimary,
 		},
 		BackgroundColour: application.NewRGB(14, 16, 20),
 	})
