@@ -444,7 +444,7 @@ func TestNoteConfirm(t *testing.T) {
 		t.Fatalf("current %+v", st.Session.Current)
 	}
 	v := View(st, d, t0).Session
-	if v.Chips[v.Suggested].Minutes != 0 || v.Item.Body != "B1" {
+	if v.Chips[v.Suggested].Minutes != 1440 || v.Item.Body != "B1" {
 		t.Fatalf("note view %+v", v)
 	}
 	_ = Confirm(st, d, t0, 0, rng())
@@ -829,5 +829,37 @@ func TestLevelAndStreak(t *testing.T) {
 	}
 	if tv.Topics[0].Lit != 1 || tv.Topics[0].Bubbles[0].Level != 1 || tv.Topics[1].Writable != 5 || tv.Topics[1].WriteNew != 4 || tv.Topics[0].Writable != 0 {
 		t.Fatalf("topics %+v", tv.Topics)
+	}
+}
+
+func TestRussian(t *testing.T) {
+	for n, want := range map[int]string{
+		1: "Пора повторить 1 формулу", 2: "Пора повторить 2 формулы", 5: "Пора повторить 5 формул",
+		11: "Пора повторить 11 формул", 21: "Пора повторить 21 формулу", 23: "Пора повторить 23 формулы", 112: "Пора повторить 112 формул",
+	} {
+		if got := DueTitleIn(n, "ru"); got != want {
+			t.Errorf("%d: %q", n, got)
+		}
+	}
+	for d, want := range map[time.Duration]string{
+		48 * time.Second: "48 с", 12 * time.Minute: "12 мин", 3 * time.Hour: "3 ч", 24 * time.Hour: "1 день",
+		48 * time.Hour: "2 дня", 5 * 24 * time.Hour: "5 дней", 7 * 24 * time.Hour: "1 неделя", 21 * 24 * time.Hour: "3 недели", 30 * 24 * time.Hour: "1 месяц",
+	} {
+		if got := FormatDurationIn(d, "ru"); got != want {
+			t.Errorf("%v: %q", d, got)
+		}
+	}
+	d := testDeck()
+	st := NewState()
+	st.Settings.Lang = "ru"
+	seen(st, "a1", t0)
+	seen(st, "a2", t0)
+	seen(st, "a3", t0)
+	acts, _ := Tick(st, d, t0)
+	if len(acts) != 1 || acts[0].Title != "Пора повторить 3 формулы" || !strings.HasSuffix(acts[0].Body, " и ещё 1.") {
+		t.Fatalf("russian reminder %+v", acts)
+	}
+	if s := Sanitize(Settings{Lang: "de"}); s.Lang != "en" {
+		t.Fatal("unknown language")
 	}
 }

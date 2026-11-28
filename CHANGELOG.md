@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 (2026-11-28)
+
+- The interface in Russian: an EN / RU switch in the top bar and in Settings. Formula names, topics, prompts, explanations and notes stay in English, as on the SAT. Reminders, their buttons and the menu bar menu follow the language.
+- After a note, "Repeat in 1 day" is selected instead of "Don't repeat".
+
 ## 2.0.1 (2026-11-28)
 
 - A session no longer starts the same way every time. With the order "Shuffled", the formulas that are due come in random order instead of most overdue first, the new ones are fully shuffled, and "ahead" draws ten from the twenty soonest. Two sessions in a row never open with the same formula.

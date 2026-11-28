@@ -59,7 +59,7 @@ func View(st *State, d *deck.Deck, now time.Time) Snapshot {
 		Settings: st.Settings,
 		Today:    todayView(st, d, now, len(due)),
 	}
-	snap.Tray = trayView(snap.Today, now)
+	snap.Tray = trayView(snap.Today, now, st.Settings.Lang)
 	snap.Reminder = reminderView(st, d, now)
 	if st.Session != nil {
 		snap.Session = sessionView(st, d, now)
@@ -134,7 +134,7 @@ func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
 	return tv
 }
 
-func trayView(tv TodayView, now time.Time) TrayView {
+func trayView(tv TodayView, now time.Time, lang string) TrayView {
 	v := TrayView{Glyph: "empty"}
 	switch {
 	case tv.Due > 99:
@@ -144,9 +144,13 @@ func trayView(tv TodayView, now time.Time) TrayView {
 	}
 	switch {
 	case tv.Due > 0:
-		v.Status = DueTitle(tv.Due)
+		v.Status = DueTitleIn(tv.Due, lang)
+	case tv.NextDueAt > 0 && lang == "ru":
+		v.Status = "Следующая через " + FormatDurationIn(time.Duration(tv.NextDueAt-now.UnixMilli())*time.Millisecond, lang)
 	case tv.NextDueAt > 0:
 		v.Status = "Next one in " + FormatDuration(time.Duration(tv.NextDueAt-now.UnixMilli())*time.Millisecond)
+	case lang == "ru":
+		v.Status = "Ничего не запланировано"
 	default:
 		v.Status = "Nothing is scheduled"
 	}
@@ -185,7 +189,7 @@ func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 			iv.Stem, iv.Body = n.TitleHTML, n.Body
 		}
 		v.Chips = noteChips()
-		v.Suggested = 0
+		v.Suggested = 1 // "1 day": a note comes back once unless "Don't repeat" is chosen
 	case "card":
 		c := d.Card(it.ID)
 		if c == nil {

@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The helpers take the language as an argument; keep the app runtime out.
+vi.mock("../store", () => ({ snap: { value: null } }));
 import { countdown, dueText, formatDuration, formatMinutes, formulasDue, otherMinutes } from "../format";
 
 describe("format", () => {
@@ -13,7 +16,7 @@ describe("format", () => {
   });
 
   it("names the steps", () => {
-    expect([1, 10, 1440, 4320, 10080, 43200].map(formatMinutes)).toEqual([
+    expect([1, 10, 1440, 4320, 10080, 43200].map((m) => formatMinutes(m))).toEqual([
       "1 min", "10 min", "1 day", "3 days", "1 week", "1 month",
     ]);
   });
@@ -59,5 +62,30 @@ describe("reminder text", () => {
     expect(reminderText({ status: "scheduled", nextAt: now + 1000, snoozedUntil: 0 }, now)).toBe("A reminder is on its way.");
     expect(reminderText({ status: "snoozed", nextAt: 0, snoozedUntil: new Date(2026, 10, 28, 15, 20).getTime() }, now)).toBe("Snoozed until 15:20.");
     expect(clockTime(now, now)).toBe("13:00");
+  });
+});
+
+describe("russian", () => {
+  it("writes durations and counts in Russian", () => {
+    const d = 86_400_000;
+    expect(formatDuration(48_000, "ru")).toBe("48 с");
+    expect(formatDuration(12 * 60_000, "ru")).toBe("12 мин");
+    expect(formatDuration(d, "ru")).toBe("1 день");
+    expect(formatDuration(3 * d, "ru")).toBe("3 дня");
+    expect(formatDuration(5 * d, "ru")).toBe("5 дней");
+    expect(formatDuration(21 * d, "ru")).toBe("3 недели");
+    expect(formatDuration(30 * d, "ru")).toBe("1 месяц");
+    expect(formulasDue(1, "ru")).toBe("Пора повторить 1 формулу.");
+    expect(formulasDue(22, "ru")).toBe("Пора повторить 22 формулы.");
+    expect(formulasDue(15, "ru")).toBe("Пора повторить 15 формул.");
+    expect(dueText(0, 1, "ru")).toBe("новая");
+    expect(dueText(1 + 3 * d, 1, "ru")).toBe("через 3 дня");
+  });
+
+  it("says what the reminders will do in Russian", () => {
+    const now = new Date(2026, 10, 28, 13, 0).getTime();
+    expect(reminderText({ status: "scheduled", nextAt: new Date(2026, 10, 28, 14, 5).getTime(), snoozedUntil: 0 }, now, "ru")).toBe("Следующее напоминание в 14:05.");
+    expect(reminderText({ status: "scheduled", nextAt: new Date(2026, 10, 29, 9, 0).getTime(), snoozedUntil: 0 }, now, "ru")).toBe("Следующее напоминание: завтра в 09:00.");
+    expect(reminderText({ status: "off", nextAt: 0, snoozedUntil: 0 }, now, "ru")).toBe("Напоминания выключены.");
   });
 });

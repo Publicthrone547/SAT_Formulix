@@ -10,6 +10,7 @@ import { cellWords, wake, type Cell } from "../board";
 import Board from "../components/Board.vue";
 import ReminderControls from "../components/ReminderControls.vue";
 import { box, reportOnce } from "../diag";
+import { lang, pl, tr } from "../i18n";
 
 const now = useNow();
 const t = computed(() => snap.value!.today);
@@ -22,6 +23,12 @@ wake.played = true;
 // The headline: how much of the board is lit.
 const sub = computed(() => {
   const { lit, totalCards: total, known, trouble } = t.value;
+  if (lang.value === "ru") {
+    if (lit === 0) return "Каждая формула, на которую ты ответишь, зажигает клетку. Зажги их все.";
+    const work = trouble ? `, ${trouble} ${pl(trouble, "", "", "трудная", "трудные", "трудных")}` : "";
+    if (lit < total) return `${total - lit} ещё не горят. ${known} ${pl(known, "", "", "выучена", "выучены", "выучено")}${work}.`;
+    return known < total ? `Горит вся доска. Выучено ${known}${work}.` : "Горит вся доска, и каждая формула выучена.";
+  }
   if (lit === 0) return "Every formula you answer lights a cell. Light all of them.";
   const work = trouble ? `, ${trouble} ${trouble === 1 ? "needs" : "need"} work` : "";
   if (lit < total) return `${total - lit} still dark. ${known} solid${work}.`;
@@ -48,9 +55,9 @@ const counts = computed(() => {
 function waiting(k: Kind): string {
   const { due, fresh } = counts.value[k];
   const parts: string[] = [];
-  if (due) parts.push(`${due} due`);
-  if (fresh) parts.push(`${fresh} new`);
-  return parts.length ? parts.join(", ") : "nothing waiting";
+  if (due) parts.push(tr(`${due} due`, `${due} повторить`));
+  if (fresh) parts.push(tr(`${fresh} new`, `${fresh} ${pl(fresh, "", "", "новая", "новые", "новых")}`));
+  return parts.length ? parts.join(", ") : tr("nothing waiting", "ничего не ждёт");
 }
 const idle = (k: Kind) => counts.value[k].due + counts.value[k].fresh === 0;
 function start(k: Kind) {
@@ -104,7 +111,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
         <header class="head">
           <p class="lit">
             <span class="big num">{{ t.lit }}</span>
-            <span class="of">of {{ t.totalCards }} lit</span>
+            <span class="of">{{ tr(`of ${t.totalCards} lit`, `из ${t.totalCards} горят`) }}</span>
           </p>
           <p class="sub">{{ sub }}</p>
         </header>
@@ -116,7 +123,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
         <ul class="topics scroll">
           <li>
             <button class="tchip" :class="{ on: !scope }" type="button" @click="scope = ''">
-              <span class="tn">All topics</span><span class="num">{{ t.lit }}/{{ t.totalCards }}</span>
+              <span class="tn">{{ tr("All topics", "Все темы") }}</span><span class="num">{{ t.lit }}/{{ t.totalCards }}</span>
             </button>
           </li>
           <li v-for="tp in topics" :key="tp.id">
@@ -135,10 +142,10 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
 
         <p class="info">
           <span v-if="hover" class="what"><strong>{{ hover.title }}</strong> <span class="dim">{{ hover.topicName }}, {{ cellWords(hover) }}</span></span>
-          <span v-else class="what faint">Each cell is one formula. Click one to open it.</span>
+          <span v-else class="what faint">{{ tr("Each cell is one formula. Click one to open it.", "Каждая клетка — одна формула. Нажми, чтобы открыть.") }}</span>
           <span class="legend" aria-hidden="true">
-            <span class="faint">new</span><i v-for="l in legend" :key="l" class="cell" :class="l" /><span class="faint">solid</span>
-            <i class="cell trouble gapl" /><span class="faint">needs work</span>
+            <span class="faint">{{ tr("new", "новая") }}</span><i v-for="l in legend" :key="l" class="cell" :class="l" /><span class="faint">{{ tr("solid", "выучена") }}</span>
+            <i class="cell trouble gapl" /><span class="faint">{{ tr("needs work", "трудная") }}</span>
           </span>
         </p>
       </div>
@@ -148,48 +155,48 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
       <p v-if="snap?.notice" class="notice">{{ snap.notice }}</p>
 
       <p class="scopeline">
-        <span class="faint">Studying</span>
-        <strong>{{ sel ? sel.name : `all ${t.totalCards} formulas` }}</strong>
-        <button v-if="sel" class="link small" type="button" @click="scope = ''">Show all topics</button>
+        <span class="faint">{{ tr("Studying", "Учим") }}</span>
+        <strong>{{ sel ? sel.name : tr(`all ${t.totalCards} formulas`, `все ${t.totalCards} формул`) }}</strong>
+        <button v-if="sel" class="link small" type="button" @click="scope = ''">{{ tr("Show all topics", "Все темы") }}</button>
       </p>
 
       <section class="panel mode">
         <div class="mh">
-          <h2>Choose</h2>
+          <h2>{{ tr("Choose", "Выбор") }}</h2>
           <span class="wait" :class="{ hot: !idle('choose') }">{{ waiting("choose") }}</span>
         </div>
-        <p class="dim small">Pick the right formula out of four.</p>
+        <p class="dim small">{{ tr("Pick the right formula out of four.", "Выбери верную формулу из четырёх.") }}</p>
         <div class="row">
           <button class="btn" type="button" :disabled="!counts.choose.total" @click="start('choose')">
-            {{ idle("choose") ? "Choose ahead" : "Choose now" }} <span class="kbd">C</span>
+            {{ idle("choose") ? tr("Choose ahead", "Повторить заранее") : tr("Choose now", "Выбирать") }} <span class="kbd">C</span>
           </button>
-          <button class="btn quiet" type="button" :disabled="!counts.choose.total" @click="startAll('choose')">All {{ counts.choose.total }}</button>
+          <button class="btn quiet" type="button" :disabled="!counts.choose.total" @click="startAll('choose')">{{ tr("All", "Все") }} {{ counts.choose.total }}</button>
         </div>
       </section>
 
       <section class="panel mode">
         <div class="mh">
-          <h2>Write</h2>
-          <span class="wait" :class="{ hot: !idle('write') }">{{ counts.write.total ? waiting("write") : "none to write here" }}</span>
+          <h2>{{ tr("Write", "Письмо") }}</h2>
+          <span class="wait" :class="{ hot: !idle('write') }">{{ counts.write.total ? waiting("write") : tr("none to write here", "здесь нечего писать") }}</span>
         </div>
-        <p class="dim small">Type the formula yourself, like 4/3pir^3.</p>
+        <p class="dim small">{{ tr("Type the formula yourself, like 4/3pir^3.", "Напиши формулу сам, например 4/3pir^3.") }}</p>
         <div class="row">
           <button class="btn" type="button" :disabled="!counts.write.total" @click="start('write')">
-            {{ idle("write") ? "Write ahead" : "Write now" }} <span class="kbd">W</span>
+            {{ idle("write") ? tr("Write ahead", "Написать заранее") : tr("Write now", "Писать") }} <span class="kbd">W</span>
           </button>
-          <button class="btn quiet" type="button" :disabled="!counts.write.total" @click="startAll('write')">All {{ counts.write.total }}</button>
+          <button class="btn quiet" type="button" :disabled="!counts.write.total" @click="startAll('write')">{{ tr("All", "Все") }} {{ counts.write.total }}</button>
         </div>
       </section>
 
-      <section class="panel day" aria-label="Today">
-        <div><span class="n num">{{ today.answered }}</span><span class="l">answered today</span></div>
-        <div><span class="n num">{{ today.answered ? `${today.right}%` : "–" }}</span><span class="l">right</span></div>
-        <div><span class="n num">{{ t.streak }}</span><span class="l">{{ t.streak === 1 ? "day" : "days" }} in a row</span></div>
+      <section class="panel day" :aria-label="tr('Today', 'Сегодня')">
+        <div><span class="n num">{{ today.answered }}</span><span class="l">{{ tr("answered today", "ответов сегодня") }}</span></div>
+        <div><span class="n num">{{ today.answered ? `${today.right}%` : "–" }}</span><span class="l">{{ tr("right", "верно") }}</span></div>
+        <div><span class="n num">{{ t.streak }}</span><span class="l">{{ pl(t.streak, "day", "days", "день", "дня", "дней") }} {{ tr("in a row", "подряд") }}</span></div>
       </section>
 
       <section class="panel"><ReminderControls compact /></section>
 
-      <p v-if="t.nextDueAt && left > 0" class="nextline faint small num">Next one comes back in {{ countdown(left) }}</p>
+      <p v-if="t.nextDueAt && left > 0" class="nextline faint small num">{{ tr("Next one comes back in", "Следующая вернётся через") }} {{ countdown(left, lang) }}</p>
     </aside>
   </section>
 </template>

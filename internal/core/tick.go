@@ -31,7 +31,7 @@ func Tick(st *State, d *deck.Deck, now time.Time) ([]Action, bool) {
 
 	if shouldRemind(st, now, len(due)) {
 		st.LastRemindAt = now.UnixMilli()
-		acts = append(acts, Action{Kind: "remind", Title: DueTitle(len(due)), Body: dueBody(st, d, due)})
+		acts = append(acts, Action{Kind: "remind", Title: DueTitleIn(len(due), st.Settings.Lang), Body: dueBody(st, d, due)})
 	}
 	return acts, changed
 }
@@ -74,7 +74,13 @@ func dueBody(st *State, d *deck.Deck, due []dueEntry) string {
 	case 1:
 		return title(due[0].item) + "."
 	case 2:
+		if st.Settings.Lang == "ru" {
+			return title(due[0].item) + " и " + title(due[1].item) + "."
+		}
 		return title(due[0].item) + " and " + title(due[1].item) + "."
+	}
+	if st.Settings.Lang == "ru" {
+		return title(due[0].item) + ", " + title(due[1].item) + " и ещё " + itoa(len(due)-2) + "."
 	}
 	return title(due[0].item) + ", " + title(due[1].item) + " and " + itoa(len(due)-2) + " more."
 }
