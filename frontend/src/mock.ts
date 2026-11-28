@@ -2,6 +2,7 @@
 // (npm run dev:mock). It reads the compiled deck, so every screen shows real
 // formulas, and it walks through fixed states chosen with ?state=:
 //   first | today (default) | question | right | wrong | reverse | note | end
+//   | write | write-right | write-wrong
 // and ?view=library|settings for the other screens.
 // The scheduling here is a simplified copy of the Go core; the Go tests are
 // the reference.
@@ -12,7 +13,7 @@ import type {
 
 type Card = {
   id: string; topic: string; tier: string; title: string; sheet: boolean; fam: string; fig: string;
-  q: string; a: string; x: string[]; why: string; qText: string;
+  q: string; a: string; x: string[]; why: string; qText: string; write: string; vars: string[];
 };
 type Note = { id: string; topic: string; title: string; titleHtml: string; body: string; for: string[] };
 const deck = deckData as unknown as { topics: { id: string; name: string }[]; cards: Card[]; notes: Note[] };
@@ -43,7 +44,8 @@ const st = {
     remindEveryMin: 60, launchAtLogin: false,
   } as Settings,
   session: null as null | {
-    scope: string; name: string; queue: Item[]; current: Item | null; q: Q | null; chosen: number;
+    scope: string; name: string; kind: string; written: string; has: boolean; correct: boolean;
+    queue: Item[]; current: Item | null; q: Q | null; chosen: number;
     results: string[]; answered: number; right: number; missed: string[]; shown: number; ended: boolean;
     undo: null | { snapshot: string; cards: string };
   },
@@ -92,13 +94,16 @@ function advance() {
   s.current = null;
   s.q = null;
   s.chosen = -1;
+  s.written = "";
+  s.has = false;
+  s.correct = false;
   if (!s.queue.length) {
     s.ended = true;
     return;
   }
   s.current = s.queue.shift()!;
   s.shown++;
-  if (s.current.kind === "card") s.q = makeQuestion(cardById.get(s.current.id)!);
+  if (s.current.kind === "card" && s.kind !== "write") s.q = makeQuestion(cardById.get(s.current.id)!);
 }
 
 function chips(kind: string): Chip[] {
@@ -117,7 +122,7 @@ function sessionView(): SessionView | null {
   if (!s) return null;
   const rail = [...s.results, ...(s.current ? ["current"] : []), ...s.queue.map(() => "ahead")];
   const v: SessionView = {
-    topicName: s.name, index: s.results.length + 1, total: rail.length, rail, item: null, feedback: null,
+    topicName: s.name, kind: s.kind, index: s.results.length + 1, total: rail.length, rail, item: null, feedback: null,
     chips: [], suggested: -1, canUndo: !!s.undo, ended: null,
   };
   if (s.ended || !s.current) {
@@ -134,23 +139,41 @@ function sessionView(): SessionView | null {
   const it = s.current;
   if (it.kind === "note") {
     const n = noteById.get(it.id)!;
-    v.item = { kind: "note", id: n.id, topic: n.topic, topicName: deck.topics.find((t) => t.id === n.topic)!.name, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false };
+    v.item = { kind: "note", id: n.id, topic: n.topic, topicName: deck.topics.find((t) => t.id === n.topic)!.name, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false, write: false, vars: [], expect: "" };
     v.chips = chips("note");
     v.suggested = 0;
     return v;
   }
   const c = cardById.get(it.id)!;
+  v.chips = chips("card");
+  const suggest = (correct: boolean) => {
+    const cs = st.cards.get(c.id);
+    const m = !correct ? 1 : !cs || cs.seen === 0 ? 10 : STEPS[Math.min(cs.step + 1, 5)];
+    v.suggested = v.chips!.findIndex((x) => x.minutes === m);
+  };
+  if (s.kind === "write") {
+    v.item = {
+      kind: "card", id: c.id, topic: c.topic, topicName: deck.topics.find((t) => t.id === c.topic)!.name,
+      key: `${c.id}#${s.shown}`, reverse: false, stem: c.q, formula: "", body: "", fig: c.fig, options: [],
+      sheet: c.sheet, write: true, vars: c.vars, expect: c.write,
+    };
+    if (s.has) {
+      v.feedback = { chosen: -1, right: -1, correct: s.correct, why: c.why, written: s.written, answer: c.a };
+      suggest(s.correct);
+    }
+    return v;
+  }
   const q = s.q!;
   v.item = {
     kind: "card", id: c.id, topic: c.topic, topicName: deck.topics.find((t) => t.id === c.topic)!.name,
     key: `${c.id}#${s.shown}`, reverse: q.reverse,
     stem: q.reverse ? "What does this formula give?" : c.q, formula: q.reverse ? c.a : "", body: "",
-    fig: q.reverse ? "" : c.fig, options: q.options, sheet: c.sheet,
+    fig: q.reverse ? "" : c.fig, options: q.options, sheet: c.sheet, write: false, vars: [], expect: "",
   };
   v.chips = chips("card");
   if (s.chosen >= 0) {
     const correct = s.chosen === q.right;
-    v.feedback = { chosen: s.chosen, right: q.right, correct, why: c.why };
+    v.feedback = { chosen: s.chosen, right: q.right, correct, why: c.why, written: "", answer: c.a };
     const cs = st.cards.get(c.id);
     const m = !correct ? 1 : !cs || cs.seen === 0 ? 10 : STEPS[Math.min(cs.step + 1, 5)];
     v.suggested = v.chips.findIndex((x) => x.minutes === m);
@@ -176,6 +199,9 @@ function today() {
     nextDueAt: due === 0 && future.length ? Math.min(...future) : 0,
     firstRun: ![...st.cards.values()].some((c) => c.seen > 0),
     canAhead: [...st.cards.values()].some((c) => c.dueAt > 0 && !c.aside),
+    writeTotal: deck.cards.filter((c) => c.write && eligible(c)).length,
+    writeDue: deck.cards.filter((c) => c.write && eligible(c) && isDue(st.cards.get(c.id))).length,
+    writeNew: deck.cards.filter((c) => c.write && eligible(c) && isNew(st.cards.get(c.id))).length,
     known: deck.cards.filter((c) => status(st.cards.get(c.id)) === "known").length,
     learning: deck.cards.filter((c) => status(st.cards.get(c.id)) === "learning").length,
     trouble: deck.cards.filter((c) => status(st.cards.get(c.id)) === "trouble").length,
@@ -204,8 +230,8 @@ const ok = <T,>(v: T) => Promise.resolve(JSON.parse(JSON.stringify(v)) as T);
 
 export const service = {
   Snapshot: () => ok(snapshot()),
-  StartSession(scope: string, mode: string) {
-    const inScope = (c: Card) => !scope || c.topic === scope;
+  StartSession(scope: string, mode: string, kind = "choose") {
+    const inScope = (c: Card) => (!scope || c.topic === scope) && (kind !== "write" || !!c.write);
     let queue: Item[];
     if (mode === "all") {
       queue = shuffle(deck.cards.filter((c) => inScope(c) && eligible(c)).map((c) => ({ kind: "card" as const, id: c.id })));
@@ -223,7 +249,7 @@ export const service = {
         for (let k = 0; k < 3 && d < due.length; k++) queue.push({ kind: "card", id: due[d++].id });
         if (n < fresh.length) {
           const c = fresh[n++];
-          const note = st.settings.showNotes && deck.notes.find((x) => x.for.includes(c.id) && !st.notes.get(x.id)?.read);
+          const note = kind !== "write" && st.settings.showNotes && deck.notes.find((x) => x.for.includes(c.id) && !st.notes.get(x.id)?.read);
           if (note && !queue.some((q) => q.id === note.id)) queue.push({ kind: "note", id: note.id });
           queue.push({ kind: "card", id: c.id });
         }
@@ -231,7 +257,8 @@ export const service = {
     }
     if (!queue.length) return Promise.reject(new Error("nothing to study right now"));
     st.session = {
-      scope, name: scope ? deck.topics.find((t) => t.id === scope)!.name : mode === "all" ? "Every formula" : "All topics", queue, current: null, q: null,
+      scope, name: scope ? deck.topics.find((t) => t.id === scope)!.name : mode === "all" ? "Every formula" : "All topics",
+      kind, written: "", has: false, correct: false, queue, current: null, q: null,
       chosen: -1, results: [], answered: 0, right: 0, missed: [], shown: 0, ended: false, undo: null,
     };
     advance();
@@ -239,16 +266,21 @@ export const service = {
   },
   Answer(option: number) {
     const s = st.session;
-    if (s?.q && s.chosen < 0) s.chosen = option;
+    if (s?.q && !s.has) Object.assign(s, { chosen: option, has: true, correct: option === s.q.right });
+    return ok(snapshot());
+  },
+  AnswerWritten(text: string, correct: boolean) {
+    const s = st.session;
+    if (s && s.kind === "write" && !s.has) Object.assign(s, { written: text, has: true, correct });
     return ok(snapshot());
   },
   Confirm(minutes: number) {
     const s = st.session!;
     const it = s.current!;
     const { undo: _u, ...rest } = s;
-    s.undo = { snapshot: JSON.stringify({ ...rest, chosen: -1 }), cards: JSON.stringify([...st.cards]) };
+    s.undo = { snapshot: JSON.stringify({ ...rest, chosen: -1, has: false, written: "", correct: false }), cards: JSON.stringify([...st.cards]) };
     if (it.kind === "card") {
-      const correct = s.chosen === s.q!.right;
+      const correct = s.correct;
       const cs = st.cards.get(it.id) ?? { step: -1, dueAt: 0, intervalMin: 0, seen: 0, right: 0, wrong: 0, aside: false };
       if (cs.seen === 0) st.newToday++;
       Object.assign(cs, {
@@ -365,9 +397,9 @@ if (state === "nothing") {
   for (const cs of st.cards.values()) if (cs.dueAt <= now()) cs.dueAt = now() + 12 * MIN + 40_000;
   st.newToday = 15;
 }
-function startWith(ids: Item[]) {
+function startWith(ids: Item[], kind = "choose") {
   st.session = {
-    scope: "", name: "Volume and surface area", queue: ids, current: null, q: null, chosen: -1, results: [],
+    scope: "", name: "Volume and surface area", kind, written: "", has: false, correct: false, queue: ids, current: null, q: null, chosen: -1, results: [],
     answered: 0, right: 0, missed: [], shown: 0, ended: false, undo: null,
   };
   advance();
@@ -380,11 +412,20 @@ if (["question", "right", "wrong", "reverse", "end"].includes(state)) {
   }
   startWith([c("vol-cone"), c("slant-pyramid"), c("sa-cyl"), c("vol-sphere"), c("pyth"), c("ceq-standard")]);
   st.session!.results = ["right", "right", "wrong", "right", "read", "right"];
-  if (state === "right") st.session!.chosen = st.session!.q!.right;
-  if (state === "wrong") st.session!.chosen = (st.session!.q!.right + 1) % 4;
+  if (state === "right") service.Answer(st.session!.q!.right);
+  if (state === "wrong") service.Answer((st.session!.q!.right + 1) % 4);
   if (state === "end") {
     Object.assign(st.session!, { queue: [], current: null, ended: true, answered: 18, right: 15, missed: ["slant-pyramid", "ceq-general-center", "rect-pyramid-slant"] });
     st.session!.results = Array.from({ length: 18 }, (_, i) => ([3, 9, 14].includes(i) ? "wrong" : "right"));
   }
 }
 if (state === "note") startWith([{ kind: "note", id: "n-pyramid-triangle" }, c("slant-pyramid")]);
+if (state === "write") startWith([c("vol-sphere"), c("slant-pyramid"), c("arc-len")], "write");
+if (state === "write-right") {
+  startWith([c("vol-sphere"), c("slant-pyramid")], "write");
+  service.AnswerWritten("4/3pir^3", true);
+}
+if (state === "write-wrong") {
+  startWith([c("slant-pyramid"), c("vol-sphere")], "write");
+  service.AnswerWritten("sqrt(h^2+s^2)", false);
+}

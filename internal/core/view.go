@@ -35,11 +35,11 @@ func nextDue(st *State, d *deck.Deck, now time.Time, future bool) int64 {
 }
 
 // countNew is how many eligible cards in scope were never answered.
-func countNew(st *State, d *deck.Deck, scope string) int {
+func countNew(st *State, d *deck.Deck, scope, kind string) int {
 	n := 0
 	for i := range d.Cards {
 		c := &d.Cards[i]
-		if (scope == "" || c.Topic == scope) && eligible(c, st.Cards[c.ID], st.Settings) && isNew(st.Cards[c.ID]) {
+		if (scope == "" || c.Topic == scope) && eligible(c, st.Cards[c.ID], st.Settings) && fits(c, kind) && isNew(st.Cards[c.ID]) {
 			n++
 		}
 	}
@@ -47,13 +47,13 @@ func countNew(st *State, d *deck.Deck, scope string) int {
 }
 
 // anyScheduled reports whether "Study ahead" has something to show in scope.
-func anyScheduled(st *State, d *deck.Deck, scope string) bool {
-	return len(aheadCards(st, d, scope)) > 0
+func anyScheduled(st *State, d *deck.Deck, scope, kind string) bool {
+	return len(aheadCards(st, d, scope, kind)) > 0
 }
 
 // View builds the snapshot. The shell adds System and Notice.
 func View(st *State, d *deck.Deck, now time.Time) Snapshot {
-	due := dueList(st, d, now, "")
+	due := dueList(st, d, now, "", "")
 	snap := Snapshot{
 		Now:      now.UnixMilli(),
 		Settings: st.Settings,
@@ -70,10 +70,17 @@ func View(st *State, d *deck.Deck, now time.Time) Snapshot {
 func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
 	tv := TodayView{
 		Due:        due,
-		NewReady:   min(remainingNew(st, now), countNew(st, d, "")),
+		NewReady:   min(remainingNew(st, now), countNew(st, d, "", "")),
 		TotalCards: len(d.Cards),
 		FirstRun:   true,
-		CanAhead:   anyScheduled(st, d, ""),
+		CanAhead:   anyScheduled(st, d, "", ""),
+		WriteDue:   len(dueList(st, d, now, "", "write")),
+		WriteNew:   min(remainingNew(st, now), countNew(st, d, "", "write")),
+	}
+	for i := range d.Cards {
+		if c := &d.Cards[i]; c.Write != "" && eligible(c, st.Cards[c.ID], st.Settings) {
+			tv.WriteTotal++
+		}
 	}
 	for _, cs := range st.Cards {
 		if cs.Seen > 0 {
@@ -97,7 +104,7 @@ func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
 		tv.NextDueAt = nextDue(st, d, now, true)
 	}
 	for _, t := range d.Topics {
-		v := TopicView{ID: t.ID, Name: t.Name, Due: len(dueList(st, d, now, t.ID)), New: countNew(st, d, t.ID), Bubbles: []Bubble{}}
+		v := TopicView{ID: t.ID, Name: t.Name, Due: len(dueList(st, d, now, t.ID, "")), New: countNew(st, d, t.ID, ""), Bubbles: []Bubble{}}
 		for i := range d.Cards {
 			c := &d.Cards[i]
 			if c.Topic == t.ID {
@@ -130,7 +137,7 @@ func trayView(tv TodayView, now time.Time) TrayView {
 
 func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 	s := st.Session
-	v := &SessionView{TopicName: s.TopicName, CanUndo: s.undo != nil, Suggested: -1, Chips: []Chip{}}
+	v := &SessionView{TopicName: s.TopicName, Kind: s.Kind, CanUndo: s.undo != nil, Suggested: -1, Chips: []Chip{}}
 	v.Rail = append([]string{}, s.Results...)
 	if s.Current != nil {
 		v.Rail = append(v.Rail, "current")
@@ -163,24 +170,33 @@ func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 		v.Suggested = 0
 	case "card":
 		c := d.Card(it.ID)
-		if c == nil || s.Q == nil {
+		if c == nil {
 			break
 		}
 		iv.Sheet = c.Sheet
-		iv.Options = s.Q.Options
-		if s.Q.Reverse {
-			iv.Reverse = true
-			iv.Stem = html.EscapeString(ReverseStem)
-			iv.Formula = c.A
-		} else {
-			iv.Stem = c.Q
-			iv.Fig = c.Fig
-		}
 		v.Chips = cardChips()
-		if s.Chosen >= 0 {
-			correct := s.Chosen == s.Q.Right
-			v.Feedback = &Feedback{Chosen: s.Chosen, Right: s.Q.Right, Correct: correct, Why: c.Why}
-			v.Chips, v.Suggested = suggestChip(v.Chips, Suggest(st.Cards[it.ID], correct, st.Settings))
+		if s.Kind == "write" {
+			iv.Write, iv.Vars, iv.Expect = true, c.Vars, c.Write
+			iv.Stem, iv.Fig = c.Q, c.Fig
+			if s.HasAnswer {
+				v.Feedback = &Feedback{Chosen: -1, Right: -1, Correct: s.Correct, Why: c.Why, Written: s.Written, Answer: c.A}
+			}
+		} else if s.Q != nil {
+			iv.Options = s.Q.Options
+			if s.Q.Reverse {
+				iv.Reverse = true
+				iv.Stem = html.EscapeString(ReverseStem)
+				iv.Formula = c.A
+			} else {
+				iv.Stem = c.Q
+				iv.Fig = c.Fig
+			}
+			if s.HasAnswer {
+				v.Feedback = &Feedback{Chosen: s.Chosen, Right: s.Q.Right, Correct: s.Correct, Why: c.Why, Answer: c.A}
+			}
+		}
+		if s.HasAnswer {
+			v.Chips, v.Suggested = suggestChip(v.Chips, Suggest(st.Cards[it.ID], s.Correct, st.Settings))
 		}
 	}
 	v.Item = iv
@@ -210,8 +226,8 @@ func endView(st *State, d *deck.Deck, now time.Time) *EndView {
 		}
 	}
 	e.NextDueAt = nextDue(st, d, now, false)
-	e.MoreNew = min(st.Settings.NewPerDay, countNew(st, d, s.Scope))
-	e.CanAhead = anyScheduled(st, d, s.Scope)
+	e.MoreNew = min(st.Settings.NewPerDay, countNew(st, d, s.Scope, s.Kind))
+	e.CanAhead = anyScheduled(st, d, s.Scope, s.Kind)
 	return e
 }
 

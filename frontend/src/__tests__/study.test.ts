@@ -53,7 +53,7 @@ describe("Study keys", () => {
 
   it("holds keys for 250 ms after the verdict, then confirms the suggestion", async () => {
     const w = mount(Study, { props: { s: session() }, attachTo: document.body });
-    await w.setProps({ s: session({ feedback: { chosen: 0, right: 0, correct: true, why: "" }, suggested: 1, canUndo: true }) });
+    await w.setProps({ s: session({ feedback: { chosen: 0, right: 0, correct: true, why: "", written: "", answer: "" }, suggested: 1, canUndo: true }) });
     await flushPromises();
     key("3"); // a doubled key press: ignored
     key("Enter");
@@ -71,7 +71,7 @@ describe("Study keys", () => {
 
   it("selects a chip by number and reads Other", async () => {
     const w = mount(Study, { props: { s: session() }, attachTo: document.body });
-    await w.setProps({ s: session({ feedback: { chosen: 1, right: 0, correct: false, why: "" }, suggested: 0 }) });
+    await w.setProps({ s: session({ feedback: { chosen: 1, right: 0, correct: false, why: "", written: "", answer: "" }, suggested: 0 }) });
     vi.advanceTimersByTime(300);
     key("5");
     key(" ");

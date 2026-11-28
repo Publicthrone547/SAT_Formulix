@@ -32,6 +32,11 @@ type Card struct {
 	X     []string `json:"x"`
 	Why   string   `json:"why"`
 	QText string   `json:"qText"`
+	// Write is the answer as plain text ("((4)/(3)) pi r^(3)") when the card
+	// can be asked as "write the formula"; empty otherwise. Vars are the
+	// variables it uses.
+	Write string   `json:"write"`
+	Vars  []string `json:"vars"`
 }
 
 // Note is a tip that is only read. Body and TitleHTML are HTML; Title is

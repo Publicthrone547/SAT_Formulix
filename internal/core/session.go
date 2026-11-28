@@ -28,11 +28,15 @@ type Question struct {
 type Session struct {
 	Scope     string // topic id, or "" for all topics
 	Mode      string // due | ahead | more | all
+	Kind      string // choose (four options) | write (type the formula)
 	TopicName string
 	Queue     []Item
 	Current   *Item
 	Q         *Question
-	Chosen    int // -1 until the current card is answered
+	Chosen    int    // -1 until the current card is answered (choose)
+	Written   string // what was typed (write)
+	HasAnswer bool   // the current card has been answered, either way
+	Correct   bool   // and whether it was right
 	Results   []string
 	Answered  int
 	Right     int
@@ -68,6 +72,10 @@ func (s *Session) clone() Session {
 	return c
 }
 
+// fits reports whether a card can be asked in a session of this kind:
+// every card can be chosen; only cards with a plain formula can be written.
+func fits(c *deck.Card, kind string) bool { return kind != "write" || c.Write != "" }
+
 // eligible reports whether a card may appear in a session under the
 // settings (not set aside, tier and reference-sheet filters).
 func eligible(c *deck.Card, cs *CardState, s Settings) bool {
@@ -99,7 +107,7 @@ type dueEntry struct {
 }
 
 // dueList is every due card and note in scope, most overdue first.
-func dueList(st *State, d *deck.Deck, now time.Time, scope string) []dueEntry {
+func dueList(st *State, d *deck.Deck, now time.Time, scope, kind string) []dueEntry {
 	var out []dueEntry
 	for i := range d.Cards {
 		c := &d.Cards[i]
@@ -107,12 +115,15 @@ func dueList(st *State, d *deck.Deck, now time.Time, scope string) []dueEntry {
 			continue
 		}
 		cs := st.Cards[c.ID]
-		if !eligible(c, cs, st.Settings) || !IsDue(cs, now) {
+		if !eligible(c, cs, st.Settings) || !fits(c, kind) || !IsDue(cs, now) {
 			continue
 		}
 		out = append(out, dueEntry{Item{"card", c.ID}, cs.DueAt, i})
 	}
 	for i := range d.Notes {
+		if kind == "write" {
+			break
+		}
 		n := &d.Notes[i]
 		if scope != "" && n.Topic != scope {
 			continue
@@ -135,7 +146,7 @@ func dueList(st *State, d *deck.Deck, now time.Time, scope string) []dueEntry {
 
 // newCards is every eligible card in scope that was never answered, tier A
 // first, in deck order or shuffled inside each tier.
-func newCards(st *State, d *deck.Deck, scope string, rng *rand.Rand) []string {
+func newCards(st *State, d *deck.Deck, scope, kind string, rng *rand.Rand) []string {
 	var a, b []string
 	for i := range d.Cards {
 		c := &d.Cards[i]
@@ -143,7 +154,7 @@ func newCards(st *State, d *deck.Deck, scope string, rng *rand.Rand) []string {
 			continue
 		}
 		cs := st.Cards[c.ID]
-		if !eligible(c, cs, st.Settings) || !isNew(cs) {
+		if !eligible(c, cs, st.Settings) || !fits(c, kind) || !isNew(cs) {
 			continue
 		}
 		if c.Tier == "A" {
@@ -160,7 +171,7 @@ func newCards(st *State, d *deck.Deck, scope string, rng *rand.Rand) []string {
 }
 
 // aheadCards are the ten eligible cards in scope scheduled soonest.
-func aheadCards(st *State, d *deck.Deck, scope string) []Item {
+func aheadCards(st *State, d *deck.Deck, scope, kind string) []Item {
 	type e struct {
 		id    string
 		dueAt int64
@@ -173,7 +184,7 @@ func aheadCards(st *State, d *deck.Deck, scope string) []Item {
 			continue
 		}
 		cs := st.Cards[c.ID]
-		if !eligible(c, cs, st.Settings) || cs == nil || cs.DueAt == 0 {
+		if !eligible(c, cs, st.Settings) || !fits(c, kind) || cs == nil || cs.DueAt == 0 {
 			continue
 		}
 		all = append(all, e{c.ID, cs.DueAt, i})
@@ -196,11 +207,11 @@ func aheadCards(st *State, d *deck.Deck, scope string) []Item {
 
 // allCards is every eligible card in scope, whatever its schedule: the run
 // through the whole deck. Shuffled, or in deck order with Order "topic".
-func allCards(st *State, d *deck.Deck, scope string, rng *rand.Rand) []Item {
+func allCards(st *State, d *deck.Deck, scope, kind string, rng *rand.Rand) []Item {
 	var out []Item
 	for i := range d.Cards {
 		c := &d.Cards[i]
-		if (scope == "" || c.Topic == scope) && eligible(c, st.Cards[c.ID], st.Settings) {
+		if (scope == "" || c.Topic == scope) && eligible(c, st.Cards[c.ID], st.Settings) && fits(c, kind) {
 			out = append(out, Item{"card", c.ID})
 		}
 	}
@@ -212,19 +223,19 @@ func allCards(st *State, d *deck.Deck, scope string, rng *rand.Rand) []Item {
 
 // BuildQueue lays out a session: due items, new cards mixed in one after
 // every three due items, and notes where they help.
-func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode string, rng *rand.Rand) []Item {
+func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode, kind string, rng *rand.Rand) []Item {
 	if mode == "ahead" {
-		return aheadCards(st, d, scope)
+		return aheadCards(st, d, scope, kind)
 	}
 	if mode == "all" {
-		return allCards(st, d, scope, rng)
+		return allCards(st, d, scope, kind, rng)
 	}
-	due := dueList(st, d, now, scope)
+	due := dueList(st, d, now, scope, kind)
 	allow := remainingNew(st, now)
 	if mode == "more" {
 		allow = st.Settings.NewPerDay
 	}
-	fresh := newCards(st, d, scope, rng)
+	fresh := newCards(st, d, scope, kind, rng)
 	fresh = fresh[:min(allow, len(fresh))]
 	isFresh := map[string]bool{}
 	for _, id := range fresh {
@@ -243,7 +254,7 @@ func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode string, rng 
 			ni++
 		}
 	}
-	if !st.Settings.ShowNotes {
+	if !st.Settings.ShowNotes || kind == "write" {
 		return q
 	}
 
@@ -298,6 +309,7 @@ func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode string, rng 
 func advance(st *State, d *deck.Deck, rng *rand.Rand) {
 	s := st.Session
 	s.Current, s.Q, s.Chosen = nil, nil, -1
+	s.Written, s.HasAnswer, s.Correct = "", false, false
 	if len(s.Queue) > 0 && s.Queue[0].ID == s.LastShown {
 		if len(s.Queue) > 1 {
 			s.Queue[0], s.Queue[1] = s.Queue[1], s.Queue[0]
@@ -313,7 +325,7 @@ func advance(st *State, d *deck.Deck, rng *rand.Rand) {
 	s.Queue = s.Queue[1:]
 	s.Current = &it
 	s.Shown++
-	if it.Kind == "card" {
+	if it.Kind == "card" && s.Kind != "write" {
 		if c := d.Card(it.ID); c != nil {
 			s.Q = MakeQuestion(c, st.Cards[it.ID], st, d, rng)
 		}

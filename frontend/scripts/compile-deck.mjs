@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 import katex from "katex";
+import { fromLatex, parse, vars as varsOf } from "./expr.mjs";
 
 /** Every figure the app can draw (IMPLEMENTATION.md, appendix D). */
 export const FIGURE_IDS = [
@@ -42,6 +43,21 @@ export function rich(src, where) {
       }
     })
     .join("");
+}
+
+/** Answers that read as a formula but are not one: YZ is a side, not Y·Z. */
+const NOT_WRITABLE = new Set(["sim-order"]);
+
+/**
+ * A card can be asked as "write the formula" when its answer is one math
+ * expression (no words, equations, inequalities or pairs). Returns the
+ * plain-text form the checker reads and the variables it uses.
+ */
+export function writable(a) {
+  const m = /^\$([^$]*)\$$/.exec(a.trim());
+  const plain = m ? fromLatex(m[1]) : null;
+  if (!plain) return { write: "", vars: [] };
+  return { write: plain, vars: varsOf(parse(plain)) };
 }
 
 /** Strips the dollar signs, for plain-text titles of notes. */
@@ -90,6 +106,7 @@ export function compile(input) {
         x: c.x.map((s, i) => rich(s, `${c.id}.x[${i}]`)),
         why: c.why === undefined ? "" : rich(c.why, `${c.id}.why`),
         qText: c.q,
+        ...(NOT_WRITABLE.has(c.id) ? { write: "", vars: [] } : writable(c.a)),
       });
     }
   }
@@ -141,7 +158,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, JSON.stringify(deck) + "\n");
     const per = (f) => deck.cards.reduce((o, c) => ((o[f(c)] = (o[f(c)] || 0) + 1), o), {});
-    console.log(`${deck.cards.length} cards, ${deck.notes.length} notes`);
+    console.log(`${deck.cards.length} cards, ${deck.notes.length} notes, ${deck.cards.filter((c) => c.write).length} can be written`);
     console.log("per topic:", Object.entries(per((c) => c.topic)).map(([k, v]) => `${k} ${v}`).join(", "));
     console.log("per tier:", Object.entries(per((c) => c.tier)).map(([k, v]) => `${k} ${v}`).join(", "));
     console.log(`wrote ${out}`);

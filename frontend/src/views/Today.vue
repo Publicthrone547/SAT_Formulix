@@ -32,13 +32,28 @@ const canStart = computed(() => !ahead.value || t.value.canAhead);
 const eligible = computed(() => t.value.known + t.value.learning + t.value.trouble + t.value.new);
 
 function start() {
-  run(api.StartSession("", ahead.value ? "ahead" : "due"));
+  run(api.StartSession("", ahead.value ? "ahead" : "due", "choose"));
 }
 function startAll() {
-  run(api.StartSession("", "all"));
+  run(api.StartSession("", "all", "choose"));
 }
 function startTopic(id: string) {
-  run(api.StartSession(id, "due"));
+  run(api.StartSession(id, "due", "choose"));
+}
+
+// The second section: write the formula yourself.
+const writeAhead = computed(() => t.value.writeDue === 0 && t.value.writeNew === 0);
+function startWrite() {
+  run(api.StartSession("", writeAhead.value ? "ahead" : "due", "write"));
+}
+function startWriteAll() {
+  run(api.StartSession("", "all", "write"));
+}
+function waiting(due: number, fresh: number): string {
+  const parts: string[] = [];
+  if (due) parts.push(`${due} due`);
+  if (fresh) parts.push(`${fresh} new`);
+  return parts.length ? parts.join(", ") : "Nothing waiting";
 }
 
 function count(due: number, fresh: number): string {
@@ -78,10 +93,32 @@ const legend = [
     <p v-if="snap?.notice" class="notice">{{ snap.notice }}</p>
     <h1 class="lead">{{ lead }}</h1>
     <p v-if="second" class="second">{{ second }}</p>
-    <p class="go">
-      <button class="btn" type="button" :disabled="!canStart" @click="start">{{ button }}</button>
-      <button class="btn ghost" type="button" :disabled="!eligible" @click="startAll">Go through all {{ eligible }}</button>
-    </p>
+    <div class="sections">
+      <section class="sec choose" :style="paint('')">
+        <header>
+          <span class="ico" aria-hidden="true"><Bubble mark="empty" label="1" /><Bubble mark="filled" /><Bubble mark="empty" label="3" /></span>
+          <h2>Choose</h2>
+        </header>
+        <p class="what">Pick the right formula out of four.</p>
+        <p class="label wait">{{ waiting(t.due, t.newReady) }}</p>
+        <div class="row">
+          <button class="btn" type="button" :disabled="!canStart" @click="start">{{ button }}</button>
+          <button class="btn ghost" type="button" :disabled="!eligible" @click="startAll">All {{ eligible }}</button>
+        </div>
+      </section>
+      <section class="sec writesec" :style="paint('similar')">
+        <header>
+          <svg class="pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z M14.5 6.5l3 3" /></svg>
+          <h2>Write</h2>
+        </header>
+        <p class="what">Type the formula yourself, like 4/3pir^3.</p>
+        <p class="label wait">{{ waiting(t.writeDue, t.writeNew) }}</p>
+        <div class="row">
+          <button class="btn" type="button" :disabled="writeAhead && !t.canAhead" @click="startWrite">{{ writeAhead ? "Write ahead" : "Write now" }}</button>
+          <button class="btn ghost" type="button" :disabled="!t.writeTotal" @click="startWriteAll">All {{ t.writeTotal }}</button>
+        </div>
+      </section>
+    </div>
 
     <div class="board">
       <section class="stats" aria-label="Progress">
@@ -122,8 +159,18 @@ const legend = [
 .today { display: flex; flex-direction: column; flex: 1; }
 .notice { margin: 0 0 14px; color: var(--mark); font-size: 14px; }
 .second { margin: 6px 0 0; font-size: 18px; color: var(--graphite-soft); }
-.go { margin: 22px 0 26px; display: flex; gap: 12px; flex-wrap: wrap; }
-.go .btn { min-width: 160px; }
+.sections { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0 16px; }
+.sec { border: 2px solid var(--ink); padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--ink-tint); }
+.sec header { display: flex; align-items: center; gap: 12px; }
+.sec h2 { margin: 0; font-size: 22px; font-weight: 700; color: var(--ink); }
+.ico { display: inline-flex; gap: 3px; }
+.ico :deep(.bubble) { --w: 20px; --h: 15px; }
+.ico :deep(.num) { font-size: 10px; }
+.pen { width: 26px; height: 26px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.what { margin: 0; font-size: 15px; }
+.wait { color: var(--graphite-soft); }
+.sec .row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.sec .btn { flex: 1; min-width: 120px; }
 
 .board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
 .stats { padding: 16px 18px; background: var(--graphite); color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
@@ -163,6 +210,6 @@ const legend = [
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 
 @media (max-width: 760px) {
-  .board { grid-template-columns: 1fr; }
+  .board, .sections { grid-template-columns: 1fr; }
 }
 </style>

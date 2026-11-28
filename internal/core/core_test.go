@@ -35,7 +35,7 @@ func testDeck() *deck.Deck {
 	}
 	cards = append(cards, card("b1", "t1", "B"), card("b2", "t1", "B"))
 	for _, id := range []string{"v1", "v2", "v3", "v4", "v5"} {
-		cards = append(cards, card(id, "t2", "A", fam("volume")))
+		cards = append(cards, card(id, "t2", "A", fam("volume"), func(c *deck.Card) { c.Write, c.Vars = "pi r^(2)h", []string{"h", "r"} }))
 	}
 	notes := []deck.Note{
 		{ID: "n1", Topic: "t1", Title: "N1", TitleHTML: "N1", Body: "B1", For: []string{"a2"}},
@@ -141,7 +141,7 @@ func TestDueOrderAndMix(t *testing.T) {
 	seen(st, "v2", t0.Add(-4*time.Hour))
 	seen(st, "v3", t0.Add(time.Hour)) // not due yet
 	st.Settings.NewPerDay = 3
-	q := BuildQueue(st, d, t0, "", "due", rng())
+	q := BuildQueue(st, d, t0, "", "due", "choose", rng())
 	// Due most overdue first, one new card after every three due ones;
 	// new cards in deck order, tier A first.
 	if got := ids(q); got != "v1 v2 a4 a1 a5 a3 a2 a6" {
@@ -153,26 +153,26 @@ func TestAllowanceTiersAndFilters(t *testing.T) {
 	d := testDeck()
 	st := quiet(NewState())
 	st.Settings.NewPerDay = 20
-	if got := ids(BuildQueue(st, d, t0, "t1", "due", rng())); got != "a1 a2 a3 a4 a5 a6 b1 b2" {
+	if got := ids(BuildQueue(st, d, t0, "t1", "due", "choose", rng())); got != "a1 a2 a3 a4 a5 a6 b1 b2" {
 		t.Fatalf("tier order %q", got)
 	}
 	st.Settings.NewPerDay = 3
 	st.Days[dateKey(t0)] = &DayStat{NewIntroduced: 2}
-	if got := ids(BuildQueue(st, d, t0, "t1", "due", rng())); got != "a1" {
+	if got := ids(BuildQueue(st, d, t0, "t1", "due", "choose", rng())); got != "a1" {
 		t.Fatalf("allowance %q", got)
 	}
-	if got := ids(BuildQueue(st, d, t0, "t1", "more", rng())); got != "a1 a2 a3" {
+	if got := ids(BuildQueue(st, d, t0, "t1", "more", "choose", rng())); got != "a1 a2 a3" {
 		t.Fatalf("more %q", got)
 	}
 	st.Days = map[string]*DayStat{}
 	st.Settings.NewPerDay = 20
 	st.Settings.IncludeLessCommon = false
 	st.Settings.SkipSheet = true
-	if got := ids(BuildQueue(st, d, t0, "t1", "due", rng())); got != "a2 a3 a4 a5 a6" {
+	if got := ids(BuildQueue(st, d, t0, "t1", "due", "choose", rng())); got != "a2 a3 a4 a5 a6" {
 		t.Fatalf("filters %q", got)
 	}
 	st.Cards["a3"] = &CardState{Aside: true}
-	if got := ids(BuildQueue(st, d, t0, "t1", "due", rng())); got != "a2 a4 a5 a6" {
+	if got := ids(BuildQueue(st, d, t0, "t1", "due", "choose", rng())); got != "a2 a4 a5 a6" {
 		t.Fatalf("aside %q", got)
 	}
 }
@@ -182,7 +182,7 @@ func TestShuffledNewCardsKeepTiers(t *testing.T) {
 	st := NewState()
 	st.Settings.ShowNotes = false
 	st.Settings.NewPerDay = 50
-	q := BuildQueue(st, d, t0, "t1", "due", rng())
+	q := BuildQueue(st, d, t0, "t1", "due", "choose", rng())
 	if len(q) != 8 || !strings.HasPrefix(q[6].ID, "b") || !strings.HasPrefix(q[7].ID, "b") {
 		t.Fatalf("queue %q", ids(q))
 	}
@@ -194,7 +194,7 @@ func TestAhead(t *testing.T) {
 	for i, id := range []string{"a1", "a2", "a3", "a4", "a5", "a6", "b1", "b2", "v1", "v2", "v3"} {
 		seen(st, id, t0.Add(time.Duration(11-i)*time.Hour))
 	}
-	q := BuildQueue(st, d, t0, "", "ahead", rng())
+	q := BuildQueue(st, d, t0, "", "ahead", "choose", rng())
 	if len(q) != 10 || q[0].ID != "v3" || q[9].ID != "a2" {
 		t.Fatalf("ahead %q", ids(q))
 	}
@@ -205,14 +205,14 @@ func TestNotesPlacement(t *testing.T) {
 	st := quiet(NewState())
 	st.Settings.ShowNotes = true
 	st.Settings.NewPerDay = 20
-	q := BuildQueue(st, d, t0, "t1", "due", rng())
+	q := BuildQueue(st, d, t0, "t1", "due", "choose", rng())
 	// n1 comes right before a2; n2 (no cards) after the eighth item.
 	if got := ids(q); got != "a1 n1 a2 a3 a4 a5 a6 b1 n2 b2" {
 		t.Fatalf("notes %q", got)
 	}
 	st.Notes["n1"] = &NoteState{Read: true}
 	st.Notes["n2"] = &NoteState{Read: true, DueAt: t0.Add(-time.Minute).UnixMilli()}
-	q = BuildQueue(st, d, t0, "t1", "due", rng())
+	q = BuildQueue(st, d, t0, "t1", "due", "choose", rng())
 	if got := ids(q); got != "n2 a1 a2 a3 a4 a5 a6 b1 b2" {
 		t.Fatalf("read notes %q", got)
 	}
@@ -221,7 +221,7 @@ func TestNotesPlacement(t *testing.T) {
 // start opens a session on a deck where every listed card is due.
 func start(t *testing.T, d *deck.Deck, st *State, scope string) {
 	t.Helper()
-	if _, err := StartSession(st, d, t0, scope, "due", rng()); err != nil {
+	if _, err := StartSession(st, d, t0, scope, "due", "choose", rng()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -583,9 +583,9 @@ func TestFeedbackChips(t *testing.T) {
 func TestSettingsAndErase(t *testing.T) {
 	st := NewState()
 	s := st.Settings
-	s.NewPerDay, s.RemindEveryMin, s.LaunchAtLogin = 5000, 45, true
+	s.NewPerDay, s.RemindEveryMin, s.LaunchAtLogin = 5000, 45, false
 	acts := UpdateSettings(st, s)
-	if st.Settings.NewPerDay != AllNew || st.Settings.RemindEveryMin != 60 || len(acts) != 1 || acts[0].Kind != "autostart" || !acts[0].On {
+	if st.Settings.NewPerDay != AllNew || st.Settings.RemindEveryMin != 60 || len(acts) != 1 || acts[0].Kind != "autostart" || acts[0].On {
 		t.Fatalf("settings %+v %+v", st.Settings, acts)
 	}
 	st.Cards["a1"] = &CardState{Seen: 1}
@@ -602,22 +602,22 @@ func TestAllFormulas(t *testing.T) {
 		t.Fatal("the default is every new formula")
 	}
 	st.Settings.ShowNotes = false
-	if q := BuildQueue(st, d, t0, "", "due", rng()); len(q) != 13 {
+	if q := BuildQueue(st, d, t0, "", "due", "choose", rng()); len(q) != 13 {
 		t.Fatalf("all new cards in one day: %d", len(q))
 	}
 	seen(st, "a1", t0.Add(time.Hour))
 	st.Cards["a2"] = &CardState{Aside: true}
-	q := BuildQueue(st, d, t0, "", "all", rng())
+	q := BuildQueue(st, d, t0, "", "all", "choose", rng())
 	if len(q) != 12 {
 		t.Fatalf("the run through every formula: %d", len(q))
 	}
-	if _, err := StartSession(st, d, t0, "", "all", rng()); err != nil || st.Session.TopicName != "Every formula" {
+	if _, err := StartSession(st, d, t0, "", "all", "choose", rng()); err != nil || st.Session.TopicName != "Every formula" {
 		t.Fatalf("start all: %v %+v", err, st.Session)
 	}
 	old := &State{Version: 1, Settings: DefaultSettings()}
 	old.Settings.NewPerDay = 15
 	old.Fix()
-	if old.Settings.NewPerDay != AllNew || old.Version != StateVersion {
+	if old.Settings.NewPerDay != AllNew || !old.Settings.LaunchAtLogin || old.Version != StateVersion {
 		t.Fatalf("migration %+v", old.Settings)
 	}
 }
@@ -651,5 +651,58 @@ func TestNextRemindAt(t *testing.T) {
 	st.Settings.Remind = false
 	if View(st, d, late).Reminder.Status != "off" {
 		t.Fatal("off")
+	}
+}
+
+func TestWrite(t *testing.T) {
+	d := testDeck()
+	st := quiet(NewState())
+	// Only cards with a plain formula are asked in a write session, and no notes.
+	st.Settings.ShowNotes = true
+	if q := BuildQueue(st, d, t0, "", "due", "write", rng()); ids(q) != "v1 v2 v3 v4 v5" {
+		t.Fatalf("write queue %q", ids(q))
+	}
+	if q := BuildQueue(st, d, t0, "", "all", "write", rng()); len(q) != 5 {
+		t.Fatalf("write all %d", len(q))
+	}
+	if _, err := StartSession(st, d, t0, "", "due", "write", rng()); err != nil {
+		t.Fatal(err)
+	}
+	if st.Session.Q != nil || st.Session.Kind != "write" {
+		t.Fatal("a written card has no options")
+	}
+	v := View(st, d, t0).Session
+	if !v.Item.Write || v.Item.Expect != "pi r^(2)h" || len(v.Item.Options) != 0 || v.Feedback != nil {
+		t.Fatalf("write item %+v", v.Item)
+	}
+	if err := Answer(st, 0); err != ErrBadOption {
+		t.Fatalf("choosing in a write session: %v", err)
+	}
+	if err := AnswerWritten(st, "pir^2h", true); err != nil {
+		t.Fatal(err)
+	}
+	if err := AnswerWritten(st, "x", false); err != ErrAnswered {
+		t.Fatalf("second answer %v", err)
+	}
+	v = View(st, d, t0).Session
+	if !v.Feedback.Correct || v.Feedback.Written != "pir^2h" || v.Feedback.Answer != "A v1" || v.Chips[v.Suggested].Minutes != 10 {
+		t.Fatalf("feedback %+v", v.Feedback)
+	}
+	_ = Confirm(st, d, t0, 10, rng())
+	if cs := st.Cards["v1"]; cs == nil || cs.Right != 1 {
+		t.Fatalf("v1 %+v", cs)
+	}
+	_ = AnswerWritten(st, "", false) // "I don't know"
+	_ = Confirm(st, d, t0, 1, rng())
+	if cs := st.Cards["v2"]; cs == nil || cs.Wrong != 1 {
+		t.Fatalf("v2 %+v", cs)
+	}
+	_ = Undo(st)
+	if st.Cards["v2"] != nil || st.Session.HasAnswer || st.Session.Current.ID != "v2" {
+		t.Fatal("undo in a write session")
+	}
+	tv := View(st, d, t0).Today
+	if tv.WriteTotal != 5 || tv.WriteNew != 4 {
+		t.Fatalf("today write %+v", tv)
 	}
 }
