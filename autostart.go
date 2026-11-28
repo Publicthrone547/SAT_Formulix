@@ -42,7 +42,7 @@ func (s *Shell) syncAutostart() {
 	s.mu.Unlock()
 	st, err := s.app.Autostart.Status()
 	log.Printf("autostart launchagent=%v loginitem=%v strategy=%s err=%v", launchAgentExists(), st.Enabled, st.Strategy, err)
-	if st.Enabled || launchAgentExists() != want {
+	if (st.Enabled && st.Strategy == "smappservice") || launchAgentExists() != want {
 		s.setLaunchAtLogin(want)
 		return
 	}
@@ -55,7 +55,7 @@ func (s *Shell) setLaunchAtLogin(on bool) {
 		log.Printf("autostart set=%v skipped installed=%v dry=%v", on, s.env.installed, s.env.dry)
 		return
 	}
-	if st, _ := s.app.Autostart.Status(); st.Enabled {
+	if st, _ := s.app.Autostart.Status(); st.Enabled && st.Strategy == "smappservice" {
 		if err := s.app.Autostart.Disable(); err != nil {
 			log.Printf("autostart loginitem disable err=%q", err)
 		}

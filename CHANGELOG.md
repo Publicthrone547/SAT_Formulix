@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 (2026-11-28)
+
+- When you open Formulix (Dock, menu bar, a notification, Cmd-Tab), its window comes to the screen you are on and stands over the app in front, full-screen apps included, instead of switching to another desktop. It still never opens on its own. The green button now fills the screen in place.
+
 ## 2.2.0 (2026-11-28)
 
 - Formulix is a regular app now: it has a Dock icon and is in Cmd-Tab, and its window stays in its place among the other windows instead of appearing over them. The green button puts it full screen in its own Space.
