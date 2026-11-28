@@ -706,3 +706,38 @@ func TestWrite(t *testing.T) {
 		t.Fatalf("today write %+v", tv)
 	}
 }
+
+func TestLevelAndStreak(t *testing.T) {
+	for want, cs := range map[int]*CardState{
+		0: nil, 1: {Seen: 1, IntervalMin: 10}, 2: {Seen: 2, IntervalMin: 1440},
+		3: {Seen: 3, IntervalMin: 4320}, 4: {Seen: 4, IntervalMin: 43200},
+	} {
+		if got := Level(cs); got != want {
+			t.Errorf("level %d, want %d", got, want)
+		}
+	}
+	st := NewState()
+	if Streak(st, t0) != 0 {
+		t.Fatal("no streak yet")
+	}
+	st.Days[dateKey(t0.AddDate(0, 0, -1))] = &DayStat{Answered: 3}
+	st.Days[dateKey(t0.AddDate(0, 0, -2))] = &DayStat{Answered: 1}
+	st.Days[dateKey(t0.AddDate(0, 0, -4))] = &DayStat{Answered: 9}
+	if got := Streak(st, t0); got != 2 {
+		t.Fatalf("streak alive from yesterday: %d", got)
+	}
+	st.Days[dateKey(t0)] = &DayStat{Answered: 5, Right: 4}
+	if got := Streak(st, t0); got != 3 {
+		t.Fatalf("streak with today: %d", got)
+	}
+	d := testDeck()
+	seen(st, "a1", t0.Add(time.Hour))
+	seen(st, "v1", t0.Add(time.Hour))
+	tv := View(st, d, t0).Today
+	if tv.Lit != 2 || tv.Streak != 3 || tv.AnsweredToday != 5 || tv.RightToday != 4 {
+		t.Fatalf("today %+v", tv)
+	}
+	if tv.Topics[0].Lit != 1 || tv.Topics[0].Bubbles[0].Level != 1 || tv.Topics[1].Writable != 5 || tv.Topics[1].WriteNew != 4 || tv.Topics[0].Writable != 0 {
+		t.Fatalf("topics %+v", tv.Topics)
+	}
+}

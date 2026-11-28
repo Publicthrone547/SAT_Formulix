@@ -62,6 +62,41 @@ func Status(cs *CardState) string {
 	return "learning"
 }
 
+// Level is how brightly a card's cell is lit: 0 for a new card, then 1 to 4
+// by the last interval (minutes, a day, three days, a week or more).
+func Level(cs *CardState) int {
+	switch {
+	case cs == nil || cs.Seen == 0:
+		return 0
+	case cs.IntervalMin >= 10080:
+		return 4
+	case cs.IntervalMin >= 4320:
+		return 3
+	case cs.IntervalMin >= 1440:
+		return 2
+	}
+	return 1
+}
+
+// Streak counts the days in a row, ending today or yesterday, on which at
+// least one formula was answered.
+func Streak(st *State, now time.Time) int {
+	day := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, now.Location())
+	answered := func(t time.Time) bool {
+		d := st.Days[dateKey(t)]
+		return d != nil && d.Answered > 0
+	}
+	if !answered(day) {
+		day = day.AddDate(0, 0, -1)
+	}
+	n := 0
+	for answered(day) {
+		n++
+		day = day.AddDate(0, 0, -1)
+	}
+	return n
+}
+
 // IsDue reports whether a card should be studied now.
 func IsDue(cs *CardState, now time.Time) bool {
 	return cs != nil && !cs.Aside && cs.DueAt != 0 && cs.DueAt <= now.UnixMilli()
