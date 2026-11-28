@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The reminders at a glance, with their controls: what comes next, on or
-// off, snooze or resume, how often, between which hours, and a test.
+// off, snooze or resume, a test, and (in full) how often and between which
+// hours.
 import { computed, ref } from "vue";
 import { api, type Settings } from "../api";
 import { run, snap } from "../store";
@@ -58,24 +59,26 @@ async function allow() {
 <template>
   <section class="rem" :class="{ compact: props.compact }">
     <div class="top">
-      <svg class="bell" viewBox="0 0 24 24" aria-hidden="true">
+      <svg class="bell" :class="{ off: !s.remind }" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" />
       </svg>
-      <p class="status" aria-live="polite">{{ text }}</p>
+      <div class="txt">
+        <h3>Reminders</h3>
+        <p class="status" aria-live="polite">{{ text }}</p>
+      </div>
       <Toggle v-model="on" label="Reminders" />
     </div>
 
-    <div v-if="s.remind" class="acts">
-      <button v-if="r.status === 'snoozed'" class="btn ghost small" type="button" @click="run(api.Resume())">Resume now</button>
-      <button v-else class="btn ghost small" type="button" @click="run(api.Snooze(60))">Snooze 1 hour</button>
-      <button class="link" type="button" @click="test">{{ sent ? "Sent" : props.compact ? "Test" : "Send a test reminder" }}</button>
-    </div>
-
-    <p v-if="!sys.notifications" class="warn">
-      <template v-if="!props.compact">macOS will not show reminders until you allow them.</template>
-      <template v-else>Reminders need permission.</template>
-      <button class="link" type="button" :disabled="asking" @click="allow">Allow notifications</button>
+    <p v-if="s.remind && !sys.notifications" class="warn">
+      macOS has not allowed notifications yet.
+      <button class="btn sm" type="button" :disabled="asking" @click="allow">Allow notifications</button>
     </p>
+
+    <div v-if="s.remind" class="acts">
+      <button v-if="r.status === 'snoozed'" class="btn quiet sm" type="button" @click="run(api.Resume())">Resume now</button>
+      <button v-else class="btn quiet sm" type="button" @click="run(api.Snooze(60))">Snooze 1 hour</button>
+      <button class="btn quiet sm" type="button" @click="test">{{ sent ? "Sent" : "Send a test" }}</button>
+    </div>
 
     <dl v-if="!props.compact && s.remind" class="rows">
       <div class="r">
@@ -99,7 +102,7 @@ async function allow() {
         <dt>Between</dt>
         <dd class="times">
           <input class="field" type="time" aria-label="From" :value="toTime(s.remindFrom)" @change="fromTime(($event.target as HTMLInputElement).value, false)" />
-          <span class="soft">and</span>
+          <span class="dim">and</span>
           <input class="field" type="time" aria-label="Until" :value="toTime(s.remindUntil)" @change="fromTime(($event.target as HTMLInputElement).value, true)" />
         </dd>
       </div>
@@ -108,26 +111,16 @@ async function allow() {
 </template>
 
 <style scoped>
-.rem {
-  border: 1.5px solid var(--ink);
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--ink-tint);
-}
+.rem { display: flex; flex-direction: column; gap: 14px; }
 .top { display: flex; align-items: center; gap: 12px; }
-.bell { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
-.status { margin: 0; font-size: 17px; font-weight: 600; flex: 1; }
-.compact { padding: 12px 14px; gap: 8px; }
-.compact .status { font-size: 15px; }
-.acts { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.btn.small { height: 34px; padding: 0 14px; font-size: 14px; }
-.warn { margin: 0; font-size: 14px; color: var(--mark); }
-.warn .link { margin-left: 6px; }
-.rows { margin: 0; }
-.r { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; flex-wrap: wrap; }
-dt { font-size: 14px; color: var(--graphite-soft); }
-dd { margin: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.times { gap: 10px; }
+.bell { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--amber); stroke-width: 1.8; stroke-linejoin: round; }
+.bell.off { stroke: var(--text-3); }
+.txt { flex: 1; min-width: 0; }
+h3 { font-size: 15px; font-weight: 700; }
+.status { font-size: 13px; color: var(--text-2); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.warn { font-size: 13px; color: var(--bad); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.r { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; flex-wrap: wrap; border-top: 1px solid var(--line); }
+dt { font-size: 14px; color: var(--text-2); }
+dd { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 </style>

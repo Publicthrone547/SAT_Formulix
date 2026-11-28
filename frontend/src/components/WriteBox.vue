@@ -85,12 +85,6 @@ async function giveUp() {
 
 <template>
   <div class="write" :class="{ done: !!fb, 'is-right': fb?.correct, 'is-wrong': fb && !fb.correct }">
-    <p class="uses">
-      <Rich v-if="vars.length" class="v" :html="usesLine" />
-      <span v-else>The answer is a number.</span>
-      <span class="soft">Type it like 1/2bh, sqrt(a^2+b^2) or 2pir; π, θ, √, ² work too.</span>
-    </p>
-
     <div class="line">
       <input
         ref="input"
@@ -104,59 +98,68 @@ async function giveUp() {
         aria-label="Your formula"
         @keydown.enter.prevent="submit"
       />
-      <button v-if="!fb" class="btn" type="button" :disabled="busy" @click="submit">Check</button>
+      <button v-if="!fb" class="btn" type="button" :disabled="busy" @click="submit">Check <span class="kbd">↵</span></button>
     </div>
+
+    <p class="uses">
+      <Rich v-if="vars.length" class="v" :html="usesLine" />
+      <span v-else>The answer is a number.</span>
+      <span class="faint">Type it like 1/2bh, sqrt(a^2+b^2) or 2pir. π, θ, √ and ² work too.</span>
+    </p>
 
     <div class="preview" aria-live="polite">
       <Rich v-if="preview" class="tex" :html="preview" />
-      <span v-else-if="!fb" class="soft">Your formula appears here as you type.</span>
-      <span v-else class="soft">No answer.</span>
+      <span v-else-if="!fb" class="faint">Your formula appears here as you type.</span>
+      <span v-else class="faint">No answer.</span>
     </div>
     <p v-if="hint" class="hint">{{ hint }}</p>
-    <button v-if="!fb" class="link idk" type="button" @click="giveUp">I don't know</button>
+    <button v-if="!fb" class="link idk" type="button" @click="giveUp">I don't know, show it</button>
 
     <div v-if="fb" class="answer">
-      <span class="label">The formula</span>
-      <Rich class="tex big" :html="fb.answer" />
+      <span class="lbl">The formula</span>
+      <Rich class="tex" :html="fb.answer" />
     </div>
   </div>
 </template>
 
 <style scoped>
-.write { display: flex; flex-direction: column; gap: 12px; color: var(--graphite); font-weight: 400; }
-.uses { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
-.uses .v :deep(.katex) { font-size: 1.2em; color: var(--ink); }
-.uses .soft { flex-basis: 100%; font-size: 13px; }
+.write { display: flex; flex-direction: column; gap: 14px; }
 .line { display: flex; gap: 12px; align-items: stretch; }
 .entry {
   flex: 1;
-  height: 52px;
-  font-size: 24px;
+  min-width: 0;
+  height: clamp(56px, 8vh, 72px);
+  font-size: clamp(22px, 2.2vw, 30px);
   font-weight: 500;
-  padding: 0 14px;
+  padding: 0 18px;
   border: none;
-  border-bottom: 3px solid var(--ink);
-  background: var(--ink-tint);
-  border-radius: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  color: var(--text);
   letter-spacing: 0.01em;
 }
-.entry:focus-visible { outline: none; background: var(--ink-tint-strong); }
-.entry:disabled { opacity: 1; color: var(--graphite); }
-.is-right .entry { border-bottom-color: var(--right); background: var(--right-tint); }
-.is-wrong .entry { border-bottom-color: var(--mark); background: color-mix(in srgb, var(--mark) 10%, var(--paper)); }
-.line .btn { height: 52px; min-width: 110px; }
-.preview { min-height: 56px; display: flex; align-items: center; padding: 6px 4px; }
-.tex :deep(.katex) { font-size: 28px; }
-.big :deep(.katex) { font-size: 30px; }
-.hint { margin: 0; color: var(--mark); font-size: 14px; }
+.entry::placeholder { color: var(--text-3); }
+.entry:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--amber); }
+.entry:disabled { opacity: 1; -webkit-text-fill-color: var(--text); }
+.is-right .entry { box-shadow: inset 0 0 0 2px var(--good); background: color-mix(in srgb, var(--good) 10%, var(--panel)); }
+.is-wrong .entry { box-shadow: inset 0 0 0 2px var(--bad); background: color-mix(in srgb, var(--bad) 9%, var(--panel)); }
+.line .btn { height: auto; min-width: 128px; border-radius: 14px; }
+.uses { font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.uses .v :deep(.katex) { font-size: 1.2em; color: var(--amber); }
+.uses .faint { font-size: 13px; }
+.preview { min-height: clamp(56px, 9vh, 88px); display: flex; align-items: center; padding: 0 4px; }
+.tex :deep(.katex) { font-size: var(--fs-math); }
+.hint { color: var(--bad); font-size: 14px; }
 .idk { align-self: flex-start; }
 .answer {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  background: var(--right-tint);
-  border-left: 4px solid var(--right);
+  gap: 18px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--good) 10%, var(--panel));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--good) 55%, transparent);
 }
-.answer .label { color: var(--right); }
+.answer .lbl { font-size: 13px; color: var(--good); font-weight: 600; flex: none; }
 </style>

@@ -1,195 +1,179 @@
-/* The answer sheet, in colour. Every topic prints its own ink: outlines,
-   labels and the header band are the topic's ink; filled bubbles and the
-   desk are its vivid fill. Right answers are marked in green and misses in
-   red, whatever the topic. Shapes: square for structure, fully round for
-   what the student marks, 2px for command buttons. */
+/* Formulix: the board. 169 formulas are a 13 × 13 square of cells, and
+   learning one lights its cell. The window is dark and stays one colour:
+   graphite surfaces, soft white text, and a single warm amber for light
+   (lit cells, the next action). Green and coral appear only to grade an
+   answer. Nothing changes colour by topic. */
 :root {
-  color-scheme: light;
-  --paper: #FAFBF8;
-  --graphite: #1E2126;
-  --graphite-soft: #646A73;
-  --mark: #E0213A;
-  --right: #0F8A50;
-  --right-tint: color-mix(in srgb, var(--right) 18%, var(--paper));
-  --night: #0E3A2F; /* the desk around Today, All formulas and Settings */
+  color-scheme: dark;
+  --bg: #0E1014;
+  --panel: #151920;
+  --panel-2: #1C212A;
+  --line: #272D38;
+  --line-2: #3A4250;
+  --text: #ECEEF2;
+  --text-2: #A2ABBA;
+  --text-3: #7A8494;
+  --amber: #FFC247;
+  --amber-hi: #FFD77E;
+  --on-amber: #1B1503;
+  --good: #4FD38A;
+  --bad: #FF6B5E;
 
-  --fill: #18B26B;
-  --ink: #11814D;
-
+  --pad: clamp(20px, 3vw, 48px);
+  --gap: clamp(14px, 1.6vw, 24px);
+  --fs-prompt: clamp(22px, 1.5vw + 10px, 46px);
+  --fs-math: clamp(22px, 1.3vw + 10px, 42px);
   --sans: "Archivo Variable", "Archivo", -apple-system, "Helvetica Neue", sans-serif;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Derived tints follow whichever ink the subtree was painted with. */
-:root, [style*="--ink"] {
-  --ink-tint: color-mix(in srgb, var(--ink) 8%, var(--paper));
-  --ink-tint-strong: color-mix(in srgb, var(--ink) 20%, var(--paper));
-  --ink-rule: color-mix(in srgb, var(--ink) 35%, var(--paper));
-  --fill-soft: color-mix(in srgb, var(--fill) 45%, var(--paper));
-}
-
+*, *::before, *::after { box-sizing: border-box; }
 html, body, #app { height: 100%; }
 body {
   margin: 0;
-  background: var(--night);
-  color: var(--graphite);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--sans);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.45;
   font-stretch: 100%;
   -webkit-font-smoothing: antialiased;
   user-select: none;
+  overflow: hidden;
 }
 input, textarea { user-select: text; }
 button, input, select { font: inherit; color: inherit; }
-*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--graphite); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+::selection { background: color-mix(in srgb, var(--amber) 35%, transparent); }
 
-/* The window: a desk with one sheet of paper on it. */
 .drag { --wails-draggable: drag; }
-.nodrag { --wails-draggable: no-drag; }
-.desk {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--night);
-  transition: background-color 240ms var(--ease-out);
-}
-.desk.studying { background: var(--fill); }
-.titlebar { height: 38px; flex: none; }
-.sheet {
-  --wails-draggable: no-drag;
-  width: min(760px, calc(100% - 48px));
-  margin: 0 auto 24px;
-  background: var(--paper);
-  border: none;
-  padding: 34px 32px 32px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
+.drag button, .drag a, .drag input, .nodrag { --wails-draggable: no-drag; }
 
-/* The colour bar along the top of the sheet: one segment per topic, like
-   the registration strip on a printed form. */
-.colourbar { position: absolute; left: 0; right: 0; top: 0; height: 6px; display: flex; }
-.colourbar span { flex: 1; }
+/* Scroll areas. */
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 
-/* Type. */
-.label {
-  font-size: 13px;
-  font-weight: 500;
-  font-stretch: 80%;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.soft { color: var(--graphite-soft); }
-.wordmark {
-  font-size: 20px;
-  font-weight: 800;
-  font-stretch: 62%;
-  letter-spacing: 0.01em;
-  color: var(--graphite);
-}
-.lead {
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.2;
-  margin: 0;
-  text-wrap: balance;
-}
-.prompt {
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1.25;
-  margin: 0;
-  text-wrap: pretty;
-}
+/* Type helpers. */
+.dim { color: var(--text-2); }
+.faint { color: var(--text-3); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+.wordmark { font-size: 17px; font-weight: 800; font-stretch: 112%; letter-spacing: 0.01em; }
 
-/* Masthead: wordmark on the left, plain text links on the right, ruled off. */
-.masthead {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--ink-rule);
-  margin-bottom: 28px;
-}
-.masthead nav { margin-left: auto; display: flex; gap: 20px; }
-
-/* Commands. */
+/* Buttons: amber for the next action, quiet for the rest. */
 .btn {
   height: 44px;
-  padding: 0 20px;
+  padding: 0 18px;
   border: none;
-  border-radius: 2px;
-  background: var(--ink);
-  color: #fff;
-  font-weight: 600;
+  border-radius: 10px;
+  background: var(--amber);
+  color: var(--on-amber);
+  font-weight: 700;
+  font-size: 15px;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background-color 120ms var(--ease), transform 120ms var(--ease);
 }
-.btn:disabled { opacity: 0.4; cursor: default; }
-.btn:not(:disabled):hover { filter: brightness(1.08); }
-.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
-.btn.ghost:not(:disabled):hover { background: var(--ink-tint); filter: none; }
+.btn:not(:disabled):hover { background: var(--amber-hi); }
+.btn:not(:disabled):active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.35; cursor: default; }
+.btn:focus-visible { outline-color: var(--text); outline-offset: 3px; border-radius: 10px; }
+.btn.quiet { background: var(--panel-2); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.btn.quiet:not(:disabled):hover { background: #232A35; }
+.btn.danger { background: var(--bad); color: #220805; }
+.btn.sm { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
 .link {
   background: none;
   border: none;
   padding: 0;
-  color: var(--ink);
+  color: var(--text-2);
   font-weight: 500;
   cursor: pointer;
-  min-height: 32px;
+  min-height: 28px;
 }
-.link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.link.active { color: var(--graphite); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
-.link.danger { color: var(--mark); }
+.link:hover { color: var(--text); }
+.link.danger { color: var(--bad); }
 
-/* Chips: round-ended like a bubble; selected means filled with graphite. */
+/* A key on the keyboard, shown where a key does something. */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--line-2), inset 0 -2px 0 var(--line-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.btn .kbd { background: rgba(0, 0, 0, 0.16); box-shadow: none; color: inherit; opacity: 0.8; }
+
+/* Chips: one choice out of a few. Selected is lit. */
 .chip {
-  height: 32px;
-  padding: 0 13px;
+  height: 34px;
+  padding: 0 14px;
   border-radius: 999px;
   border: none;
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-  background: var(--paper);
-  color: var(--ink);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-2);
   font-size: 14px;
   font-weight: 500;
-  font-stretch: 90%;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 120ms var(--ease-out), color 120ms var(--ease-out);
+  transition: background-color 120ms var(--ease), color 120ms var(--ease), box-shadow 120ms var(--ease);
 }
-.chip:hover { box-shadow: inset 0 0 0 2.5px var(--ink); }
-.chip.on { background: var(--ink); color: #fff; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.chip:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--text-3); }
+.chip.on { background: var(--amber); color: var(--on-amber); box-shadow: none; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-/* Fields are underlined, like a line on a form. */
+/* Fields. */
 .field {
-  height: 32px;
+  height: 36px;
   border: none;
-  border-bottom: 1.5px solid var(--ink);
-  background: transparent;
-  padding: 0 4px;
-  font-size: 15px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0 10px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
-  border-radius: 0;
+  color: var(--text);
 }
+.field:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--amber); }
+.field::placeholder { color: var(--text-3); }
 select.field { cursor: pointer; }
 
-/* KaTeX sits a little large so its x-height meets Archivo's. */
-.katex { font-size: 1.12em; }
-.opt .katex { font-size: 22px; }
+/* Panels sit one step above the window. */
+.panel { background: var(--panel); border-radius: 14px; padding: 18px; }
+
+/* A cell of the board, wherever it appears. Level 0 is off; 1 to 4 are
+   steps of light; trouble glows coral; set aside is hollow. */
+.cell {
+  --on: 0;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--amber) calc(var(--on) * 100%), var(--panel-2));
+  transition: background-color 400ms var(--ease), box-shadow 400ms var(--ease), opacity 200ms var(--ease);
+}
+.cell.l1 { --on: 0.22; }
+.cell.l2 { --on: 0.45; }
+.cell.l3 { --on: 0.7; }
+.cell.l4 { --on: 1; box-shadow: 0 0 calc(var(--glow, 10px)) color-mix(in srgb, var(--amber) 45%, transparent); }
+.cell.trouble { background: color-mix(in srgb, var(--bad) 70%, var(--panel-2)); }
+.cell.aside { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* KaTeX takes the text colour; sized where it is used. */
+.katex { font-size: 1.1em; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
-}
-
-/* Short windows: tighten the sheet so a question with a figure fits 600px. */
-@media (max-height: 720px) {
-  .sheet { padding: 18px 28px 20px; margin-bottom: 12px; }
-  .masthead { margin-bottom: 18px; padding-bottom: 10px; }
-  .lead { font-size: 24px; }
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
 }

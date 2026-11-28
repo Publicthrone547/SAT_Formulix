@@ -55,12 +55,12 @@ func main() {
 
 	sh.main = app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name: "main", Title: "Formulix", URL: "/",
-		Width: 860, Height: 780, MinWidth: 720, MinHeight: 600, Hidden: true,
+		Width: 1180, Height: 800, MinWidth: 760, MinHeight: 600, Hidden: true,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 38,
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
-		BackgroundColour: application.NewRGB(227, 231, 224),
+		BackgroundColour: application.NewRGB(14, 16, 20),
 	})
 	// Closing the window hides it; the app lives in the menu bar.
 	sh.main.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
@@ -72,10 +72,10 @@ func main() {
 	// The panel under the menu bar item: the count, Study now and the
 	// reminder controls.
 	sh.popover = app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name: "popover", URL: "/#/popover", Width: 340, Height: 470,
+		Name: "popover", URL: "/#/popover", Width: 340, Height: 500,
 		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
 		HideOnEscape: true, HideOnFocusLost: true,
-		BackgroundColour: application.NewRGB(250, 251, 248),
+		BackgroundColour: application.NewRGB(14, 16, 20),
 	})
 	sh.popover.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { go sh.refresh() })
 

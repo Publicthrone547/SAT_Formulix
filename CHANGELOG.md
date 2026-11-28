@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0 (2026-11-28)
+
+A new design.
+
+- The window is dark and stays one colour. Nothing changes colour by topic any more.
+- The interface fills the whole window at any size, from 760 × 600 to full screen; type and answer tiles scale with it.
+- The board: all 169 formulas as a 13 × 13 square. A formula you answer lights its cell, and the longer you hold it the brighter it gets. Click a cell to open its formula.
+- Pick a topic on Today to narrow both Choose and Write to it.
+- A session shows right answers in a row and the board filling as you go, and ends with how many new cells were lit.
+- Today shows days in a row, answers today and the share that were right. C and W start Choose and Write.
+- A new app icon and menu bar icon.
+
 ## 1.2.0 (2026-11-28)
 
 - Two sections on Today: Choose (pick the formula out of four) and Write (type it yourself).

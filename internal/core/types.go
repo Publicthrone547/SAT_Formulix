@@ -153,34 +153,43 @@ type Snapshot struct {
 }
 
 type TodayView struct {
-	Due        int         `json:"due"`
-	NewReady   int         `json:"newReady"`
-	TotalCards int         `json:"totalCards"`
-	NextDueAt  int64       `json:"nextDueAt"` // 0 when nothing is scheduled or something is already due
-	FirstRun   bool        `json:"firstRun"`
-	CanAhead   bool        `json:"canAhead"` // some card is scheduled, so "Study ahead" has something to show
-	Known      int         `json:"known"`    // cards at an interval of a week or more
-	Learning   int         `json:"learning"`
-	Trouble    int         `json:"trouble"`
-	New        int         `json:"new"`        // cards never answered, set-aside ones excluded
-	WriteTotal int         `json:"writeTotal"` // cards that can be asked as "write the formula"
-	WriteDue   int         `json:"writeDue"`
-	WriteNew   int         `json:"writeNew"`
-	Topics     []TopicView `json:"topics"`
+	Due           int         `json:"due"`
+	NewReady      int         `json:"newReady"`
+	TotalCards    int         `json:"totalCards"`
+	NextDueAt     int64       `json:"nextDueAt"` // 0 when nothing is scheduled or something is already due
+	FirstRun      bool        `json:"firstRun"`
+	CanAhead      bool        `json:"canAhead"` // some card is scheduled, so "Study ahead" has something to show
+	Known         int         `json:"known"`    // cards at an interval of a week or more
+	Learning      int         `json:"learning"`
+	Trouble       int         `json:"trouble"`
+	New           int         `json:"new"`        // cards never answered, set-aside ones excluded
+	WriteTotal    int         `json:"writeTotal"` // cards that can be asked as "write the formula"
+	WriteDue      int         `json:"writeDue"`
+	WriteNew      int         `json:"writeNew"`
+	Lit           int         `json:"lit"`    // cards answered at least once: the lit cells of the board
+	Streak        int         `json:"streak"` // days in a row with at least one answer
+	AnsweredToday int         `json:"answeredToday"`
+	RightToday    int         `json:"rightToday"`
+	Topics        []TopicView `json:"topics"`
 }
 
 type TopicView struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Due     int      `json:"due"`
-	New     int      `json:"new"`
-	Bubbles []Bubble `json:"bubbles"` // one per card, in deck order
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Due      int      `json:"due"`
+	New      int      `json:"new"`
+	Lit      int      `json:"lit"`      // cards answered at least once
+	Writable int      `json:"writable"` // cards that can be asked as "write the formula"
+	WriteDue int      `json:"writeDue"`
+	WriteNew int      `json:"writeNew"`
+	Bubbles  []Bubble `json:"bubbles"` // one per card, in deck order
 }
 
 type Bubble struct {
 	ID     string `json:"id"`
 	Title  string `json:"title"`
 	Status string `json:"status"`
+	Level  int    `json:"level"` // 0 new, 1 minutes, 2 a day, 3 three days, 4 a week or more
 }
 
 type SessionView struct {

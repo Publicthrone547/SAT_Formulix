@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"log"
 	"os/exec"
 	"strings"
 	"time"
@@ -122,3 +123,13 @@ func (a *AppService) HidePopover() { a.sh.hidePopover() }
 
 // Quit ends the app.
 func (a *AppService) Quit() { a.sh.app.Quit() }
+
+// ClientLog writes a line from the window into the log: that it rendered,
+// what it measured, or an error it caught. The log is how the interface is
+// checked without watching the screen.
+func (a *AppService) ClientLog(msg string) {
+	if len(msg) > 600 {
+		msg = msg[:600]
+	}
+	log.Printf("client %s", msg)
+}

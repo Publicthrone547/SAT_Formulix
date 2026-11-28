@@ -2,16 +2,17 @@
 // A study session: the question, then the verdict and when it comes back.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { api, type SessionView } from "../api";
-import { run, view } from "../store";
+import { run, snap, view } from "../store";
 import { countdown, otherMinutes } from "../format";
 import { useNow } from "../clock";
-import Bubble from "../components/Bubble.vue";
-import OptionRow from "../components/OptionRow.vue";
+import Board from "../components/Board.vue";
+import OptionTile from "../components/OptionTile.vue";
 import RepeatBar from "../components/RepeatBar.vue";
 import Rich from "../components/Rich.vue";
-import TimingRail from "../components/TimingRail.vue";
+import SessionBar from "../components/SessionBar.vue";
 import Figure from "../figures/Figure.vue";
 import WriteBox from "../components/WriteBox.vue";
+import { box, reportOnce } from "../diag";
 
 const props = defineProps<{ s: SessionView }>();
 
@@ -146,11 +147,48 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
-onMounted(() => window.addEventListener("keydown", onKey));
+onMounted(() => {
+  window.addEventListener("keydown", onKey);
+  reportOnce(`study-${props.s.kind}`, () => {
+    const cols = getComputedStyle(document.querySelector(".opts") ?? document.body).gridTemplateColumns.split(" ").length;
+    return `study kind=${props.s.kind} window=${innerWidth}x${innerHeight} question=${box(".study .q")} tiles=${document.querySelectorAll(".study .tile").length} columns=${cols} write=${box(".study .entry")} dock=${box(".study .dock")} mini=${box(".study .mini .board")}`;
+  });
+});
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
 const nextLabel = computed(() => (isNote.value ? "Mark as read" : "Next"));
+
+// Momentum: right answers in a row, the board as it fills, and the cells
+// this session touched.
+const rail = computed(() => props.s.rail ?? []);
+const combo = computed(() => {
+  let n = 0;
+  for (let i = rail.value.length - 1; i >= 0; i--) {
+    const m = rail.value[i];
+    if (m === "current" || m === "ahead" || m === "read") continue;
+    if (m !== "right") break;
+    n++;
+  }
+  return n;
+});
+const board = computed(() => snap.value?.today ?? null);
+const litAtStart = board.value?.lit ?? 0;
+const gained = computed(() => Math.max(0, (board.value?.lit ?? 0) - litAtStart));
+const touched = ref<string[]>([]);
+watch(
+  () => item.value?.id,
+  (id) => {
+    if (id && item.value?.kind === "card" && !touched.value.includes(id)) touched.value.push(id);
+  },
+  { immediate: true },
+);
 const end = computed(() => props.s.ended);
+const missed = computed(() => end.value?.missed ?? []);
+const headline = computed(() => {
+  const e = end.value;
+  if (!e || !e.answered) return "Session done.";
+  return e.right === e.answered ? "Every one right." : "Session done.";
+});
 const nextIn = computed(() => {
   const at = end.value?.nextDueAt ?? 0;
   if (!at) return "";
@@ -160,183 +198,211 @@ const nextIn = computed(() => {
 
 <template>
   <section class="study">
-    <TimingRail :rail="s.rail ?? []" />
+    <header class="top drag">
+      <button class="leave" type="button" @click="leave"><span class="kbd">esc</span> Leave</button>
+      <span class="where">{{ end ? s.topicName : item?.topicName || s.topicName }}</span>
+      <span v-if="s.kind === 'write'" class="tag">Write</span>
+      <span v-if="item?.sheet && fb" class="tag">On the reference sheet</span>
+      <span class="grow" />
+      <span v-if="combo >= 2" :key="combo" class="combo"><span class="num">{{ combo }}</span> in a row</span>
+      <span v-if="!end && item" class="count num">{{ isNote ? "Note" : `${s.index} / ${s.total}` }}</span>
+    </header>
+    <SessionBar :rail="rail" />
 
-    <template v-if="end">
-      <header class="head">
-        <span class="label">{{ s.topicName }}</span>
-      </header>
-      <h1 class="lead">{{ end.answered && end.right === end.answered ? "Every one right." : "Session done." }}</h1>
-      <p class="tally"><span class="score">{{ end.right }}</span> of {{ end.answered }} right</p>
+    <div v-if="end" class="stage end scroll">
+      <div class="endmain">
+        <p class="score">
+          <span class="big num">{{ end.right }}</span>
+          <span class="of">of {{ end.answered }} right</span>
+        </p>
+        <h1 class="endh">{{ headline }}</h1>
+        <p v-if="board" class="dim">
+          <template v-if="gained">{{ gained }} new {{ gained === 1 ? "cell" : "cells" }} lit. </template>{{ board.lit }} of {{ board.totalCards }} on the board.
+        </p>
 
-      <section v-if="end.missed?.length" class="missed">
-        <h2 class="label">Missed</h2>
-        <ul>
-          <li v-for="m in end.missed" :key="m.title">
-            <span class="mt">{{ m.title }}</span>
-            <Rich class="ma" :html="m.answer" />
-          </li>
-        </ul>
-      </section>
+        <section v-if="missed.length" class="missed">
+          <h2>Missed</h2>
+          <ul>
+            <li v-for="m in missed" :key="m.title">
+              <span class="mt">{{ m.title }}</span>
+              <Rich class="ma" :html="m.answer" />
+            </li>
+          </ul>
+        </section>
 
-      <p v-if="nextIn" class="soft nextline">{{ nextIn }}</p>
+        <p v-if="nextIn" class="faint small num">{{ nextIn }}</p>
 
-      <div class="endactions">
-        <button v-if="end.canAhead" class="btn" type="button" @click="start('ahead')">Study ahead</button>
-        <button v-if="end.moreNew > 0" class="btn" type="button" @click="start('more')">
-          Learn {{ end.moreNew }} more new
-        </button>
-        <button class="btn ghost" type="button" @click="start('all')">Go through all</button>
-        <button class="link" type="button" @click="leave">Back to today</button>
+        <div class="endacts">
+          <button v-if="end.moreNew > 0" class="btn" type="button" @click="start('more')">Learn {{ end.moreNew }} more new</button>
+          <button v-if="end.canAhead" class="btn" :class="{ quiet: end.moreNew > 0 }" type="button" @click="start('ahead')">Study ahead</button>
+          <button class="btn quiet" type="button" @click="start('all')">Go through all</button>
+          <button class="btn quiet" type="button" @click="leave">Back to today</button>
+        </div>
       </div>
-    </template>
+      <aside v-if="board" class="endboard"><Board :ringed="touched" /></aside>
+    </div>
 
     <template v-else-if="item">
-      <header class="head">
-        <span class="label">{{ item.topicName || s.topicName }}</span>
-        <span class="right">
-          <span v-if="item.sheet && fb" class="label sheetnote">On the reference sheet</span>
-          <span class="label count">{{ isNote ? "Note" : `${s.index} of ${s.total}` }}</span>
-          <span v-if="s.kind === 'write'" class="label mode">Write</span>
-          <button class="link" type="button" @click="leave">Leave</button>
-        </span>
-      </header>
+      <div class="stage scroll">
+        <div :key="item.key" class="q">
+          <div class="stem" :class="{ withfig: item.fig }">
+            <div>
+              <Rich tag="h1" class="prompt" :html="item.stem" />
+              <Rich v-if="item.reverse" class="formula" :html="item.formula" />
+            </div>
+            <Figure v-if="item.fig" :id="item.fig" />
+          </div>
 
-      <div :key="item.key" class="body">
-        <div class="stemrow" :class="{ withfig: item.fig }">
-          <Rich tag="h1" class="prompt" :html="item.stem" />
-          <Figure v-if="item.fig" :id="item.fig" />
+          <Rich v-if="isNote" tag="p" class="notebody" :html="item.body" />
+          <WriteBox v-else-if="item.write" :item="item" :fb="fb" />
+          <ol v-else class="opts">
+            <OptionTile
+              v-for="(o, i) in options"
+              :key="i"
+              :n="i + 1"
+              :html="o"
+              :state="rowState(i)"
+              :locked="!!fb"
+              @choose="choose(i)"
+            />
+          </ol>
+
+          <p class="verdict" aria-live="polite">
+            <template v-if="fb">
+              <strong v-if="fb.correct" class="ok">Correct.</strong>
+              <strong v-else-if="item.write" class="no">{{ fb.written ? "Not quite." : "Here it is." }}</strong>
+              <strong v-else class="no">Not quite. The answer is {{ fb.right + 1 }}.</strong>
+              <Rich v-if="fb.why" class="why" :html="fb.why" />
+            </template>
+          </p>
         </div>
-        <Rich v-if="item.reverse" class="formula" :html="item.formula" />
 
-        <Rich v-if="isNote" tag="p" class="notebody" :html="item.body" />
-        <WriteBox v-else-if="item.write" :item="item" :fb="fb" />
-        <ol v-else class="opts">
-          <OptionRow
-            v-for="(o, i) in options"
-            :key="i"
-            :n="i + 1"
-            :html="o"
-            :state="rowState(i)"
-            :chosen="fb?.chosen === i"
-            :locked="!!fb"
-            @choose="choose(i)"
-          />
-        </ol>
+        <aside v-if="board" class="mini">
+          <div class="box"><Board :current="item.kind === 'card' ? item.id : ''" /></div>
+          <p class="small dim num">{{ board.lit }} of {{ board.totalCards }} lit</p>
+        </aside>
       </div>
 
-      <p class="verdict" aria-live="polite">
-        <template v-if="fb">
-          <strong v-if="fb.correct" class="ok">Correct.</strong>
-          <strong v-else-if="item.write" class="no">{{ fb.written ? "Not quite." : "Here it is." }}</strong>
-          <strong v-else class="no">Not quite. The answer is {{ fb.right + 1 }}.</strong>
-          <Rich v-if="fb.why" class="why" :html="fb.why" />
+      <footer class="dock">
+        <template v-if="showBar">
+          <RepeatBar
+            v-model:value="otherValue"
+            v-model:unit="otherUnit"
+            :chips="chips"
+            :selected="selected"
+            @select="(i) => (selected = i)"
+            @submit="confirm"
+          />
+          <p v-if="otherError" class="err">{{ otherError }}</p>
         </template>
-      </p>
-
-      <footer class="foot" :class="{ off: !showBar }" :aria-hidden="!showBar">
-        <RepeatBar
-          v-model:value="otherValue"
-          v-model:unit="otherUnit"
-          :chips="chips"
-          :selected="selected"
-          @select="(i) => (selected = i)"
-          @submit="confirm"
-        />
-        <p v-if="otherError" class="err">{{ otherError }}</p>
+        <p v-else class="hintline">
+          <template v-if="item.write">Type the formula, then press <span class="kbd">↵</span> to check.</template>
+          <template v-else>Press <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> to answer.</template>
+        </p>
         <div class="actions">
-          <button v-if="s.canUndo" class="link" type="button" @click="undo">Undo</button>
-          <button ref="nextBtn" class="btn next" type="button" :disabled="busy || !showBar" @click="confirm">
-            {{ nextLabel }}
+          <button v-if="s.canUndo" class="link undo" type="button" @click="undo">Undo <span class="kbd">Z</span></button>
+          <button v-if="showBar" ref="nextBtn" class="btn next" type="button" :disabled="busy" @click="confirm">
+            {{ nextLabel }} <span class="kbd">↵</span>
           </button>
         </div>
       </footer>
     </template>
-    <Bubble v-else mark="empty" />
   </section>
 </template>
 
 <style scoped>
-.study { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.head {
+.study { height: 100vh; display: flex; flex-direction: column; }
+
+.top {
+  height: 52px;
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin: -34px -32px 26px;
-  padding: 14px 32px;
-  min-height: 52px;
-  background: var(--ink);
-  color: #fff;
+  gap: 14px;
+  padding: 0 var(--pad) 0 92px; /* room for the window's traffic lights */
 }
-.head .label { color: #fff; font-size: 14px; font-weight: 600; }
-.head .link { color: #fff; }
-.head :focus-visible { outline-color: #fff; }
-.head .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
-.head > .link { margin-left: auto; }
-.mode.label { background: rgba(255, 255, 255, 0.2); padding: 2px 8px; border-radius: 999px; }
-.sheetnote.label { color: rgba(255, 255, 255, 0.8); font-weight: 500; }
-.count { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.leave { background: none; border: none; padding: 0; color: var(--text-2); display: inline-flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+.leave:hover { color: var(--text); }
+.where { font-weight: 600; margin-left: 6px; }
+.tag { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: var(--panel-2); color: var(--text-2); }
+.grow { flex: 1; }
+.combo { color: var(--amber); font-weight: 700; font-size: 14px; animation: bump 260ms var(--ease); }
+.combo .num { font-size: 18px; }
+@keyframes bump { from { transform: scale(1.4); } }
+.count { color: var(--text-2); font-weight: 600; min-width: 4.5em; text-align: right; }
 
-.body { animation: show 100ms linear; }
-@keyframes show { from { opacity: 0; } }
-.stemrow { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; margin-bottom: 22px; }
-.stemrow.withfig { grid-template-columns: 1fr 200px; }
-.prompt :deep(.katex) { font-size: 1.05em; }
-.formula {
-  display: block;
-  font-size: 30px;
-  margin: -6px 0 22px;
-  padding: 12px 18px;
-  border-left: 4px solid var(--fill);
-  background: var(--ink-tint);
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pad);
+  align-content: start;
+  padding: clamp(18px, calc(13vh - 60px), 130px) var(--pad) var(--gap);
 }
-.formula :deep(.katex) { font-size: 30px; }
-.opts { margin: 0; padding: 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.notebody { font-size: 17px; line-height: 1.6; max-width: 62ch; margin: 0; }
+.mini { display: none; }
+@media (min-width: 1100px) {
+  .stage:not(.end) { grid-template-columns: minmax(0, 1fr) clamp(200px, 19vw, 300px); }
+  .mini { display: flex; flex-direction: column; gap: 10px; align-self: start; }
+}
+.mini .box { width: 100%; aspect-ratio: 1; }
+
+.q { min-width: 0; max-width: 1240px; container-type: inline-size; animation: show 120ms linear; }
+@keyframes show { from { opacity: 0; } }
+.stem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: clamp(18px, 3.6vh, 40px); }
+.stem.withfig { grid-template-columns: minmax(0, 1fr) auto; }
+.prompt { font-size: var(--fs-prompt); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.prompt :deep(.katex) { font-size: 1.05em; }
+.formula { display: inline-block; margin-top: 18px; padding: 16px 22px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.formula :deep(.katex) { font-size: calc(var(--fs-math) * 1.15); }
+
+.opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@container (min-width: 860px) {
+  .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+.notebody { font-size: clamp(17px, 1.3vw, 22px); line-height: 1.6; max-width: 68ch; }
 .notebody :deep(.katex) { font-size: 1.1em; }
 
-.verdict { min-height: 3.2em; margin: 16px 0 0; max-width: 64ch; line-height: 1.5; }
-.ok { color: var(--right); font-weight: 700; }
-.no { color: var(--mark); font-weight: 700; }
+.verdict { min-height: 3.2em; margin-top: 16px; max-width: 84ch; line-height: 1.5; font-size: 16px; }
+.ok { color: var(--good); font-weight: 700; }
+.no { color: var(--bad); font-weight: 700; }
 .why { margin-left: 6px; }
 
-.foot {
-  margin-top: auto;
-  padding-top: 18px;
-  border-top: 1px solid var(--ink-rule);
+.dock {
+  flex: none;
+  min-height: 78px;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.foot.off { visibility: hidden; }
-.actions { display: flex; justify-content: flex-end; align-items: center; gap: 24px; }
-.next { min-width: 140px; }
-.err { margin: 0; color: var(--mark); font-size: 14px; }
-
-.tally { font-size: 20px; margin: 10px 0 26px; font-weight: 600; }
-.score { font-size: 56px; line-height: 1; font-weight: 700; font-stretch: 88%; color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
-.missed h2 { margin: 0 0 6px; }
-.missed ul { list-style: none; margin: 0 0 24px; padding: 0; border-top: 1px solid var(--ink-rule); }
-.missed li {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 24px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--ink-rule);
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 14px var(--pad);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
 }
+.hintline { color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.actions { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+.undo { display: inline-flex; align-items: center; gap: 8px; }
+.next { height: 48px; min-width: 150px; font-size: 16px; }
+.err { color: var(--bad); font-size: 13px; }
+
+/* The end of a session. */
+.stage.end { align-content: center; }
+@media (min-width: 900px) {
+  .stage.end { grid-template-columns: minmax(0, 1fr) minmax(240px, 38vh); align-items: center; }
+}
+.endmain { display: flex; flex-direction: column; gap: 14px; min-width: 0; max-width: 760px; }
+.score { display: flex; align-items: baseline; gap: 14px; }
+.big { font-size: clamp(72px, 10vw, 140px); line-height: 0.86; font-weight: 800; font-stretch: 78%; color: var(--amber); }
+.of { font-size: clamp(18px, 1.8vw, 28px); font-weight: 600; }
+.endh { font-size: clamp(22px, 2vw, 32px); font-weight: 700; }
+.missed h2 { font-size: 13px; font-weight: 600; color: var(--text-3); margin-bottom: 6px; }
+.missed ul { border-top: 1px solid var(--line); max-height: 34vh; overflow-y: auto; }
+.missed li { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .mt { font-weight: 500; }
 .ma :deep(.katex) { font-size: 20px; }
-
-.endactions { margin-top: auto; display: flex; align-items: center; gap: 14px; padding-top: 18px; border-top: 1px solid var(--ink-rule); }
-.endactions .link { margin-left: auto; }
-.nextline { margin: 0 0 20px; }
-@media (max-height: 720px) {
-  .head { margin: -18px -28px 14px; padding: 10px 28px; min-height: 44px; }
-  .stemrow { margin-bottom: 12px; }
-  .stemrow.withfig { grid-template-columns: 1fr 160px; }
-  .stemrow :deep(.fig) { width: 160px; height: 120px; }
-  .verdict { margin-top: 10px; min-height: 3em; }
-  .foot { padding-top: 12px; gap: 10px; }
+.endacts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.endboard { display: none; }
+@media (min-width: 900px) {
+  .endboard { display: block; width: 100%; aspect-ratio: 1; }
 }
 </style>

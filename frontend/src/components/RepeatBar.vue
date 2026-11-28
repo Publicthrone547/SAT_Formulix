@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// "Repeat in" and the interval chips. A chip is round-ended like a bubble
-// and fills with graphite when selected. "Other" opens a small inline form.
+// "Repeat in" and the interval chips. "Other" opens a small inline form.
 import type { Chip } from "../api";
 import { nextTick, ref, watch } from "vue";
 
@@ -26,7 +25,7 @@ watch(
 
 <template>
   <div class="repeat">
-    <span class="lbl label">{{ label ?? "Repeat in" }}</span>
+    <span class="lbl">{{ label ?? "Repeat in" }}</span>
     <div class="chips" role="radiogroup" :aria-label="label ?? 'Repeat in'">
       <button
         v-for="(c, i) in chips"
@@ -60,9 +59,8 @@ watch(
 </template>
 
 <style scoped>
-.repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.lbl { flex: none; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.lbl { flex: none; font-size: 13px; color: var(--text-3); }
 .other { display: flex; gap: 8px; align-items: center; }
 input.field { width: 64px; }
 </style>

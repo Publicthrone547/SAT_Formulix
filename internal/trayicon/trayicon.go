@@ -1,5 +1,6 @@
-// Package trayicon renders the menu bar bubble as a 44×44 template PNG
-// (black with alpha; macOS tints it for the menu bar).
+// Package trayicon renders the menu bar cell, a rounded square like the
+// cells of the board, as a 44×44 template PNG (black with alpha; macOS
+// tints it for the menu bar).
 package trayicon
 
 import (
@@ -18,7 +19,7 @@ var (
 	cache = map[string][]byte{}
 )
 
-// Render draws the bubble: glyph "filled" when formulas are due, anything
+// Render draws the cell: glyph "filled" when formulas are due, anything
 // else for an empty outline.
 func Render(glyph string) []byte {
 	mu.Lock()
@@ -49,19 +50,22 @@ func Render(glyph string) []byte {
 	return cache[glyph]
 }
 
-// inside reports whether a point is ink: an oval 34 × 24 px (17 × 12 pt)
-// with a 3 px outline, or the whole oval when filled.
+// inside reports whether a point is ink: a rounded square 28 px wide with
+// a 3 px outline, or the whole square when filled.
 func inside(glyph string, x, y float64) bool {
-	const a, b, w = 17.0, 12.0, 3.0
-	e := func(a, b float64) float64 {
-		dx, dy := (x-22)/a, (y-22)/b
-		return dx*dx + dy*dy
+	const half, r, w = 14.0, 6.0, 3.0
+	in := func(half, r float64) bool {
+		dx, dy := math.Abs(x-22)-(half-r), math.Abs(y-22)-(half-r)
+		if dx <= 0 || dy <= 0 {
+			return math.Abs(x-22) <= half && math.Abs(y-22) <= half
+		}
+		return dx*dx+dy*dy <= r*r
 	}
-	if e(a, b) > 1 {
+	if !in(half, r) {
 		return false
 	}
 	if glyph == "filled" {
 		return true
 	}
-	return e(a-w, b-w) >= 1
+	return !in(half-w, r-w)
 }

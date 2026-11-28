@@ -103,12 +103,30 @@ func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
 	if due == 0 {
 		tv.NextDueAt = nextDue(st, d, now, true)
 	}
+	tv.Streak = Streak(st, now)
+	if day := st.Days[dateKey(now)]; day != nil {
+		tv.AnsweredToday, tv.RightToday = day.Answered, day.Right
+	}
 	for _, t := range d.Topics {
-		v := TopicView{ID: t.ID, Name: t.Name, Due: len(dueList(st, d, now, t.ID, "")), New: countNew(st, d, t.ID, ""), Bubbles: []Bubble{}}
+		v := TopicView{
+			ID: t.ID, Name: t.Name, Bubbles: []Bubble{},
+			Due: len(dueList(st, d, now, t.ID, "")), New: countNew(st, d, t.ID, ""),
+			WriteDue: len(dueList(st, d, now, t.ID, "write")), WriteNew: countNew(st, d, t.ID, "write"),
+		}
 		for i := range d.Cards {
 			c := &d.Cards[i]
-			if c.Topic == t.ID {
-				v.Bubbles = append(v.Bubbles, Bubble{ID: c.ID, Title: c.Title, Status: Status(st.Cards[c.ID])})
+			if c.Topic != t.ID {
+				continue
+			}
+			cs := st.Cards[c.ID]
+			b := Bubble{ID: c.ID, Title: c.Title, Status: Status(cs), Level: Level(cs)}
+			v.Bubbles = append(v.Bubbles, b)
+			if b.Level > 0 {
+				v.Lit++
+				tv.Lit++
+			}
+			if c.Write != "" && eligible(c, cs, st.Settings) {
+				v.Writable++
 			}
 		}
 		tv.Topics = append(tv.Topics, v)

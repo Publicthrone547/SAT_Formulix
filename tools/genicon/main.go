@@ -1,5 +1,5 @@
-// Command genicon draws Formulix's app icon: three answer bubbles on a sheet
-// of answer-sheet paper, the middle one filled in.
+// Command genicon draws Formulix's app icon: a corner of the board, a 4 × 4
+// grid of cells lighting up from one corner, on a dark rounded square.
 //
 //	go run ./tools/genicon build/appicon.png
 package main
@@ -27,43 +27,48 @@ func hex(s string) rgba {
 }
 
 var (
-	paper    = hex("#FAFBF8")
-	form     = hex("#1F7A5C")
-	graphite = hex("#2B2E33")
+	night = hex("#12151B")
+	off   = hex("#232936")
+	amber = hex("#FFC247")
 )
 
-func roundedSquare(x, y float64) bool {
-	const half, r = 412.0, 185.0
-	dx, dy := math.Abs(x-512)-(half-r), math.Abs(y-512)-(half-r)
+// rounded reports whether (x, y) is inside a square centred at (cx, cy) with
+// the given half side and corner radius.
+func rounded(x, y, cx, cy, half, r float64) bool {
+	dx, dy := math.Abs(x-cx)-(half-r), math.Abs(y-cy)-(half-r)
 	if dx <= 0 || dy <= 0 {
-		return math.Abs(x-512) <= half && math.Abs(y-512) <= half
+		return math.Abs(x-cx) <= half && math.Abs(y-cy) <= half
 	}
 	return dx*dx+dy*dy <= r*r
 }
 
-// ellipse returns the normalised radius of (x, y) for an ellipse centred at
-// (cx, cy) with semi-axes a and b: 1 on the curve.
-func ellipse(x, y, cx, cy, a, b float64) float64 {
-	dx, dy := (x-cx)/a, (y-cy)/b
-	return math.Sqrt(dx*dx + dy*dy)
+// lit is the 4 × 4 board on the icon: the cells that are on, from dim to
+// bright (0 is off).
+var lit = [4][4]float64{
+	{1, 1, 1, 0.55},
+	{1, 1, 0.55, 0.3},
+	{1, 0.55, 0.3, 0},
+	{0.55, 0.3, 0, 0},
 }
 
 func sample(x, y float64) rgba {
-	if !roundedSquare(x, y) {
+	if !rounded(x, y, 512, 512, 412, 185) {
 		return rgba{}
 	}
-	const a, b, stroke, gap = 92.0, 64.0, 22.0, 44.0
-	for i, cx := range []float64{512 - 2*a - gap, 512, 512 + 2*a + gap} {
-		outer := ellipse(x, y, cx, 512, a+stroke/2, b+stroke/2)
-		inner := ellipse(x, y, cx, 512, a-stroke/2, b-stroke/2)
-		if i == 1 && outer <= 1 {
-			return graphite
-		}
-		if outer <= 1 && inner >= 1 {
-			return form
+	const cell, gap = 124.0, 28.0
+	start := 512 - (4*cell+3*gap)/2
+	for row := 0; row < 4; row++ {
+		for col := 0; col < 4; col++ {
+			cx := start + float64(col)*(cell+gap) + cell/2
+			cy := start + float64(row)*(cell+gap) + cell/2
+			if !rounded(x, y, cx, cy, cell/2, 26) {
+				continue
+			}
+			k := lit[row][col]
+			return rgba{off.r + (amber.r-off.r)*k, off.g + (amber.g-off.g)*k, off.b + (amber.b-off.b)*k, 1}
 		}
 	}
-	return paper
+	return night
 }
 
 func main() {

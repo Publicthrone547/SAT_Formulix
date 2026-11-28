@@ -5,6 +5,11 @@ export interface Bubble {
     "id": string;
     "title": string;
     "status": string;
+
+    /**
+     * 0 new, 1 minutes, 2 a day, 3 three days, 4 a week or more
+     */
+    "level": number;
 }
 
 export interface Chip {
@@ -302,6 +307,18 @@ export interface TodayView {
     "writeTotal": number;
     "writeDue": number;
     "writeNew": number;
+
+    /**
+     * cards answered at least once: the lit cells of the board
+     */
+    "lit": number;
+
+    /**
+     * days in a row with at least one answer
+     */
+    "streak": number;
+    "answeredToday": number;
+    "rightToday": number;
     "topics": TopicView[] | null;
 }
 
@@ -310,6 +327,18 @@ export interface TopicView {
     "name": string;
     "due": number;
     "new": number;
+
+    /**
+     * cards answered at least once
+     */
+    "lit": number;
+
+    /**
+     * cards that can be asked as "write the formula"
+     */
+    "writable": number;
+    "writeDue": number;
+    "writeNew": number;
 
     /**
      * one per card, in deck order
