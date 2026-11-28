@@ -19,7 +19,7 @@ The deck has 169 cards and 30 short notes. Every card is a formula needed by at 
 | Z | undo the previous answer | undo the previous answer |
 | Esc | leave the session | leave the session |
 
-Formulix is a regular app with a Dock icon; at login it starts without opening its window, unless you turn opening at login off in Settings. Progress is saved in `~/Library/Application Support/Formulix/state.json` after every answer. The log is `~/Library/Logs/Formulix/formulix.log`.
+Formulix opens at login (without a window) unless you turn that off in Settings. Progress is saved in `~/Library/Application Support/Formulix/state.json` after every answer. The log is `~/Library/Logs/Formulix/formulix.log`.
 
 ## Build
 
