@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.3 (2026-11-28)
+
+- Back to how 2.1.1 worked: Formulix lives in the menu bar without a Dock icon, its window opens over the app in front, and opening at login is the system login item again. The changes of 2.2.0 to 2.2.2 are undone.
+
 ## 2.2.2 (2026-11-28)
 
 - The window is back to how 2.2.0 had it: it stays in its place among the other windows, and the green button puts it full screen in its own Space. It no longer comes over full-screen apps.

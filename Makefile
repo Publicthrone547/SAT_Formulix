@@ -1,4 +1,4 @@
-VERSION := 2.2.2
+VERSION := 2.2.3
 APP     := Formulix
 BUNDLE  := bin/$(APP).app
 MACENV  := CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=14.0 CGO_CFLAGS=-mmacosx-version-min=14.0 CGO_LDFLAGS=-mmacosx-version-min=14.0
