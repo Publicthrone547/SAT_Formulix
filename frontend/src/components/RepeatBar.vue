@@ -2,6 +2,8 @@
 // "Repeat in" and the interval chips. "Other" opens a small inline form.
 import type { Chip } from "../api";
 import { nextTick, ref, watch } from "vue";
+import { lang, tr } from "../i18n";
+import { chipLabel } from "../format";
 
 const props = defineProps<{ chips: Chip[]; selected: number; label?: string }>();
 const emit = defineEmits<{ select: [i: number]; submit: [] }>();
@@ -25,8 +27,8 @@ watch(
 
 <template>
   <div class="repeat">
-    <span class="lbl">{{ label ?? "Repeat in" }}</span>
-    <div class="chips" role="radiogroup" :aria-label="label ?? 'Repeat in'">
+    <span class="lbl">{{ label ?? tr("Repeat in", "Повторить через") }}</span>
+    <div class="chips" role="radiogroup" :aria-label="label ?? tr('Repeat in', 'Повторить через')">
       <button
         v-for="(c, i) in chips"
         :key="c.label"
@@ -37,7 +39,7 @@ watch(
         :aria-checked="i === selected"
         @click="emit('select', i)"
       >
-        {{ c.label }}
+        {{ chipLabel(c.minutes, lang) }}
       </button>
     </div>
     <div v-if="isOther(selected)" class="other">
@@ -46,13 +48,13 @@ watch(
         v-model="value"
         class="field"
         inputmode="decimal"
-        aria-label="How many"
+        :aria-label="tr('How many', 'Сколько')"
         @keydown.enter.prevent="emit('submit')"
       />
-      <select v-model="unit" class="field" aria-label="Unit">
-        <option value="minutes">minutes</option>
-        <option value="hours">hours</option>
-        <option value="days">days</option>
+      <select v-model="unit" class="field" :aria-label="tr('Unit', 'Единица')">
+        <option value="minutes">{{ tr("minutes", "минут") }}</option>
+        <option value="hours">{{ tr("hours", "часов") }}</option>
+        <option value="days">{{ tr("days", "дней") }}</option>
       </select>
     </div>
   </div>

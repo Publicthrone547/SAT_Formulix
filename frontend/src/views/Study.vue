@@ -13,6 +13,7 @@ import SessionBar from "../components/SessionBar.vue";
 import Figure from "../figures/Figure.vue";
 import WriteBox from "../components/WriteBox.vue";
 import { box, reportOnce } from "../diag";
+import { lang, pl, tr } from "../i18n";
 
 const props = defineProps<{ s: SessionView }>();
 
@@ -76,7 +77,7 @@ async function confirm() {
   if (minutes === -1) {
     minutes = otherMinutes(otherValue.value, otherUnit.value);
     if (!minutes) {
-      otherError.value = "Enter a number of minutes, hours or days.";
+      otherError.value = tr("Enter a number of minutes, hours or days.", "Введи число минут, часов или дней.");
       return;
     }
   }
@@ -156,7 +157,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
-const nextLabel = computed(() => (isNote.value ? "Mark as read" : "Next"));
+const nextLabel = computed(() => (isNote.value ? tr("Mark as read", "Прочитано") : tr("Next", "Дальше")));
 
 // Momentum: right answers in a row, the board as it fills, and the cells
 // this session touched.
@@ -186,26 +187,27 @@ const end = computed(() => props.s.ended);
 const missed = computed(() => end.value?.missed ?? []);
 const headline = computed(() => {
   const e = end.value;
-  if (!e || !e.answered) return "Session done.";
-  return e.right === e.answered ? "Every one right." : "Session done.";
+  if (!e || !e.answered) return tr("Session done.", "Сессия окончена.");
+  return e.right === e.answered ? tr("Every one right.", "Все верно.") : tr("Session done.", "Сессия окончена.");
 });
 const nextIn = computed(() => {
   const at = end.value?.nextDueAt ?? 0;
   if (!at) return "";
-  return at <= now.value ? "Some formulas are due again now." : `Next one comes back in ${countdown(at - now.value)}`;
+  if (at <= now.value) return tr("Some formulas are due again now.", "Часть формул уже пора повторить.");
+  return `${tr("Next one comes back in", "Следующая вернётся через")} ${countdown(at - now.value, lang.value)}`;
 });
 </script>
 
 <template>
   <section class="study">
     <header class="top drag">
-      <button class="leave" type="button" @click="leave"><span class="kbd">esc</span> Leave</button>
+      <button class="leave" type="button" @click="leave"><span class="kbd">esc</span> {{ tr("Leave", "Выйти") }}</button>
       <span class="where">{{ end ? s.topicName : item?.topicName || s.topicName }}</span>
-      <span v-if="s.kind === 'write'" class="tag">Write</span>
-      <span v-if="item?.sheet && fb" class="tag">On the reference sheet</span>
+      <span v-if="s.kind === 'write'" class="tag">{{ tr("Write", "Письмо") }}</span>
+      <span v-if="item?.sheet && fb" class="tag">{{ tr("On the reference sheet", "Есть в справочном листе") }}</span>
       <span class="grow" />
-      <span v-if="combo >= 2" :key="combo" class="combo"><span class="num">{{ combo }}</span> in a row</span>
-      <span v-if="!end && item" class="count num">{{ isNote ? "Note" : `${s.index} / ${s.total}` }}</span>
+      <span v-if="combo >= 2" :key="combo" class="combo"><span class="num">{{ combo }}</span> {{ tr("in a row", "подряд") }}</span>
+      <span v-if="!end && item" class="count num">{{ isNote ? tr("Note", "Заметка") : `${s.index} / ${s.total}` }}</span>
     </header>
     <SessionBar :rail="rail" />
 
@@ -213,15 +215,16 @@ const nextIn = computed(() => {
       <div class="endmain">
         <p class="score">
           <span class="big num">{{ end.right }}</span>
-          <span class="of">of {{ end.answered }} right</span>
+          <span class="of">{{ tr(`of ${end.answered} right`, `из ${end.answered} верно`) }}</span>
         </p>
         <h1 class="endh">{{ headline }}</h1>
         <p v-if="board" class="dim">
-          <template v-if="gained">{{ gained }} new {{ gained === 1 ? "cell" : "cells" }} lit. </template>{{ board.lit }} of {{ board.totalCards }} on the board.
+          <template v-if="lang === 'ru'"><template v-if="gained">{{ pl(gained, "", "", "Зажглась", "Зажглись", "Зажглось") }} {{ gained }} {{ pl(gained, "", "", "новая клетка", "новые клетки", "новых клеток") }}. </template>На доске горят {{ board.lit }} из {{ board.totalCards }}.</template>
+          <template v-else><template v-if="gained">{{ gained }} new {{ gained === 1 ? "cell" : "cells" }} lit. </template>{{ board.lit }} of {{ board.totalCards }} on the board.</template>
         </p>
 
         <section v-if="missed.length" class="missed">
-          <h2>Missed</h2>
+          <h2>{{ tr("Missed", "Ошибки") }}</h2>
           <ul>
             <li v-for="m in missed" :key="m.title">
               <span class="mt">{{ m.title }}</span>
@@ -233,10 +236,10 @@ const nextIn = computed(() => {
         <p v-if="nextIn" class="faint small num">{{ nextIn }}</p>
 
         <div class="endacts">
-          <button v-if="end.moreNew > 0" class="btn" type="button" @click="start('more')">Learn {{ end.moreNew }} more new</button>
-          <button v-if="end.canAhead" class="btn" :class="{ quiet: end.moreNew > 0 }" type="button" @click="start('ahead')">Study ahead</button>
-          <button class="btn quiet" type="button" @click="start('all')">Go through all</button>
-          <button class="btn quiet" type="button" @click="leave">Back to today</button>
+          <button v-if="end.moreNew > 0" class="btn" type="button" @click="start('more')">{{ tr(`Learn ${end.moreNew} more new`, `Ещё ${end.moreNew} новых`) }}</button>
+          <button v-if="end.canAhead" class="btn" :class="{ quiet: end.moreNew > 0 }" type="button" @click="start('ahead')">{{ tr("Study ahead", "Повторить заранее") }}</button>
+          <button class="btn quiet" type="button" @click="start('all')">{{ tr("Go through all", "Пройти все") }}</button>
+          <button class="btn quiet" type="button" @click="leave">{{ tr("Back to today", "На главную") }}</button>
         </div>
       </div>
       <aside v-if="board" class="endboard"><Board :ringed="touched" /></aside>
@@ -247,7 +250,8 @@ const nextIn = computed(() => {
         <div :key="item.key" class="q">
           <div class="stem" :class="{ withfig: item.fig }">
             <div>
-              <Rich tag="h1" class="prompt" :html="item.stem" />
+              <h1 v-if="item.reverse" class="prompt">{{ tr("What does this formula give?", "Что даёт эта формула?") }}</h1>
+              <Rich v-else tag="h1" class="prompt" :html="item.stem" />
               <Rich v-if="item.reverse" class="formula" :html="item.formula" />
             </div>
             <Figure v-if="item.fig" :id="item.fig" />
@@ -269,9 +273,9 @@ const nextIn = computed(() => {
 
           <p class="verdict" aria-live="polite">
             <template v-if="fb">
-              <strong v-if="fb.correct" class="ok">Correct.</strong>
-              <strong v-else-if="item.write" class="no">{{ fb.written ? "Not quite." : "Here it is." }}</strong>
-              <strong v-else class="no">Not quite. The answer is {{ fb.right + 1 }}.</strong>
+              <strong v-if="fb.correct" class="ok">{{ tr("Correct.", "Верно.") }}</strong>
+              <strong v-else-if="item.write" class="no">{{ fb.written ? tr("Not quite.", "Не совсем.") : tr("Here it is.", "Вот она.") }}</strong>
+              <strong v-else class="no">{{ tr(`Not quite. The answer is ${fb.right + 1}.`, `Не совсем. Верный ответ — ${fb.right + 1}.`) }}</strong>
               <Rich v-if="fb.why" class="why" :html="fb.why" />
             </template>
           </p>
@@ -279,7 +283,7 @@ const nextIn = computed(() => {
 
         <aside v-if="board" class="mini">
           <div class="box"><Board :current="item.kind === 'card' ? item.id : ''" /></div>
-          <p class="small dim num">{{ board.lit }} of {{ board.totalCards }} lit</p>
+          <p class="small dim num">{{ tr(`${board.lit} of ${board.totalCards} lit`, `${board.lit} из ${board.totalCards} горят`) }}</p>
         </aside>
       </div>
 
@@ -296,11 +300,11 @@ const nextIn = computed(() => {
           <p v-if="otherError" class="err">{{ otherError }}</p>
         </template>
         <p v-else class="hintline">
-          <template v-if="item.write">Type the formula, then press <span class="kbd">↵</span> to check.</template>
-          <template v-else>Press <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> to answer.</template>
+          <template v-if="item.write">{{ tr("Type the formula, then press", "Напиши формулу и нажми") }} <span class="kbd">↵</span> {{ tr("to check.", "для проверки.") }}</template>
+          <template v-else>{{ tr("Press", "Нажми") }} <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> {{ tr("to answer.", "чтобы ответить.") }}</template>
         </p>
         <div class="actions">
-          <button v-if="s.canUndo" class="link undo" type="button" @click="undo">Undo <span class="kbd">Z</span></button>
+          <button v-if="s.canUndo" class="link undo" type="button" @click="undo">{{ tr("Undo", "Отменить") }} <span class="kbd">Z</span></button>
           <button v-if="showBar" ref="nextBtn" class="btn next" type="button" :disabled="busy" @click="confirm">
             {{ nextLabel }} <span class="kbd">↵</span>
           </button>

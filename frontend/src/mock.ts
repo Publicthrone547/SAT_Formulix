@@ -43,7 +43,7 @@ const st = {
   settings: {
     newPerDay: 999, order: "shuffled", suggest: "steps", fixedMinutes: 1440, showNotes: true, reverse: true,
     includeLessCommon: true, skipSheet: false, remind: true, remindFrom: 540, remindUntil: 1320,
-    remindEveryMin: 60, launchAtLogin: false,
+    remindEveryMin: 60, launchAtLogin: false, lang: new URLSearchParams(location.search).get("lang") === "ru" ? "ru" : "en",
   } as Settings,
   session: null as null | {
     scope: string; name: string; kind: string; written: string; has: boolean; correct: boolean;
@@ -150,7 +150,7 @@ function sessionView(): SessionView | null {
     const n = noteById.get(it.id)!;
     v.item = { kind: "note", id: n.id, topic: n.topic, topicName: deck.topics.find((t) => t.id === n.topic)!.name, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false, write: false, vars: [], expect: "" };
     v.chips = chips("note");
-    v.suggested = 0;
+    v.suggested = 1;
     return v;
   }
   const c = cardById.get(it.id)!;

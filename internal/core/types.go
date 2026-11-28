@@ -68,6 +68,7 @@ type Settings struct {
 	RemindUntil       int    `json:"remindUntil"` // minutes of day
 	RemindEveryMin    int    `json:"remindEveryMin"`
 	LaunchAtLogin     bool   `json:"launchAtLogin"`
+	Lang              string `json:"lang"` // "en" | "ru": the interface; formulas and topics stay in English
 }
 
 // DefaultSettings are the values a new state starts with.
@@ -86,6 +87,7 @@ func DefaultSettings() Settings {
 		RemindUntil:       22 * 60,
 		RemindEveryMin:    60,
 		LaunchAtLogin:     true,
+		Lang:              "en",
 	}
 }
 

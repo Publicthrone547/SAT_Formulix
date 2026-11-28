@@ -6,6 +6,7 @@ import { api, useMock } from "../api";
 import { initStore, snap } from "../store";
 import Board from "../components/Board.vue";
 import ReminderControls from "../components/ReminderControls.vue";
+import { pl, tr } from "../i18n";
 
 onMounted(initStore);
 // In the browser mock, show the panel at the size of the real one.
@@ -24,28 +25,28 @@ async function go(kind: string) {
   <div v-if="snap && t" class="pop" :class="{ framed }">
     <header class="ph">
       <span class="wordmark">Formulix</span>
-      <button class="link small" type="button" @click="api.OpenMain(false)">Open the window</button>
+      <button class="link small" type="button" @click="api.OpenMain(false)">{{ tr("Open the window", "Открыть окно") }}</button>
     </header>
 
     <section class="hero">
       <div class="due">
         <span class="n num">{{ t.due }}</span>
-        <span class="w">{{ t.due === 1 ? "formula is due" : "formulas are due" }}</span>
-        <span class="faint small num">{{ t.lit }} of {{ t.totalCards }} lit</span>
+        <span class="w">{{ tr(t.due === 1 ? "formula is due" : "formulas are due", `${pl(t.due, "", "", "формулу", "формулы", "формул")} пора повторить`) }}</span>
+        <span class="faint small num">{{ tr(`${t.lit} of ${t.totalCards} lit`, `${t.lit} из ${t.totalCards} горят`) }}</span>
       </div>
       <div class="mini"><Board /></div>
     </section>
 
     <div class="acts">
-      <button class="btn" type="button" @click="go('choose')">{{ idle ? "Choose ahead" : "Choose now" }}</button>
-      <button class="btn quiet" type="button" :disabled="!t.writeTotal" @click="go('write')">Write</button>
+      <button class="btn" type="button" @click="go('choose')">{{ idle ? tr("Choose ahead", "Повторить заранее") : tr("Choose now", "Выбирать") }}</button>
+      <button class="btn quiet" type="button" :disabled="!t.writeTotal" @click="go('write')">{{ tr("Write", "Писать") }}</button>
     </div>
 
     <section class="panel"><ReminderControls compact /></section>
 
     <footer class="pf">
-      <span v-if="t.streak" class="faint small"><span class="num">{{ t.streak }}</span> {{ t.streak === 1 ? "day" : "days" }} in a row</span>
-      <button class="link small danger" type="button" @click="api.Quit()">Quit Formulix</button>
+      <span v-if="t.streak" class="faint small"><span class="num">{{ t.streak }}</span> {{ pl(t.streak, "day", "days", "день", "дня", "дней") }} {{ tr("in a row", "подряд") }}</span>
+      <button class="link small danger" type="button" @click="api.Quit()">{{ tr("Quit Formulix", "Выйти") }}</button>
     </footer>
   </div>
 </template>
