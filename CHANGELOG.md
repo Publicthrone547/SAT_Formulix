@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 (2026-11-28)
+
+- A session no longer starts the same way every time. With the order "Shuffled", the formulas that are due come in random order instead of most overdue first, the new ones are fully shuffled, and "ahead" draws ten from the twenty soonest. Two sessions in a row never open with the same formula.
+- The order "By topic" is the fixed one: due formulas most overdue first, new ones in deck order.
+
 ## 2.0.0 (2026-11-28)
 
 A new design.

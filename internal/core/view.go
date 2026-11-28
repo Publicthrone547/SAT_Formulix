@@ -48,7 +48,7 @@ func countNew(st *State, d *deck.Deck, scope, kind string) int {
 
 // anyScheduled reports whether "Study ahead" has something to show in scope.
 func anyScheduled(st *State, d *deck.Deck, scope, kind string) bool {
-	return len(aheadCards(st, d, scope, kind)) > 0
+	return len(aheadCards(st, d, scope, kind, nil)) > 0
 }
 
 // View builds the snapshot. The shell adds System and Notice.

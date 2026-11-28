@@ -144,10 +144,9 @@ func dueList(st *State, d *deck.Deck, now time.Time, scope, kind string) []dueEn
 	return out
 }
 
-// newCards is every eligible card in scope that was never answered, tier A
-// first, in deck order or shuffled inside each tier.
-func newCards(st *State, d *deck.Deck, scope, kind string, rng *rand.Rand) []string {
-	var a, b []string
+// newCards is every eligible card in scope that was never answered, in
+// deck order, split by tier: the very common ones and the less common ones.
+func newCards(st *State, d *deck.Deck, scope, kind string) (a, b []string) {
 	for i := range d.Cards {
 		c := &d.Cards[i]
 		if scope != "" && c.Topic != scope {
@@ -163,15 +162,19 @@ func newCards(st *State, d *deck.Deck, scope, kind string, rng *rand.Rand) []str
 			b = append(b, c.ID)
 		}
 	}
-	if st.Settings.Order != "topic" && rng != nil {
-		rng.Shuffle(len(a), func(i, j int) { a[i], a[j] = a[j], a[i] })
-		rng.Shuffle(len(b), func(i, j int) { b[i], b[j] = b[j], b[i] })
-	}
-	return append(a, b...)
+	return a, b
 }
 
-// aheadCards are the ten eligible cards in scope scheduled soonest.
-func aheadCards(st *State, d *deck.Deck, scope, kind string) []Item {
+// shuffle puts a slice in random order.
+func shuffle[T any](rng *rand.Rand, s []T) {
+	rng.Shuffle(len(s), func(i, j int) { s[i], s[j] = s[j], s[i] })
+}
+
+// aheadCards are ten eligible cards in scope that are scheduled: the ten
+// soonest in order, or with a random source ten drawn from the twenty
+// soonest, so that studying ahead is not the same ten in the same order
+// every time.
+func aheadCards(st *State, d *deck.Deck, scope, kind string, rng *rand.Rand) []Item {
 	type e struct {
 		id    string
 		dueAt int64
@@ -198,6 +201,10 @@ func aheadCards(st *State, d *deck.Deck, scope, kind string) []Item {
 		}
 		return a.order - b.order
 	})
+	if rng != nil {
+		all = all[:min(20, len(all))]
+		shuffle(rng, all)
+	}
 	var out []Item
 	for _, x := range all[:min(10, len(all))] {
 		out = append(out, Item{"card", x.id})
@@ -216,16 +223,26 @@ func allCards(st *State, d *deck.Deck, scope, kind string, rng *rand.Rand) []Ite
 		}
 	}
 	if st.Settings.Order != "topic" && rng != nil {
-		rng.Shuffle(len(out), func(i, j int) { out[i], out[j] = out[j], out[i] })
+		shuffle(rng, out)
 	}
 	return out
 }
 
 // BuildQueue lays out a session: due items, new cards mixed in one after
 // every three due items, and notes where they help.
+//
+// With the order "shuffled" nothing comes in a fixed order: the due items
+// are shuffled, and so are the new cards. Only when a daily limit lets in
+// fewer new cards than there are do the very common ones come before the
+// less common ones. With the order "topic" the due items come most overdue
+// first and the new cards in deck order.
 func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode, kind string, rng *rand.Rand) []Item {
+	random := rng
+	if st.Settings.Order == "topic" {
+		random = nil
+	}
 	if mode == "ahead" {
-		return aheadCards(st, d, scope, kind)
+		return aheadCards(st, d, scope, kind, random)
 	}
 	if mode == "all" {
 		return allCards(st, d, scope, kind, rng)
@@ -235,7 +252,16 @@ func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode, kind string
 	if mode == "more" {
 		allow = st.Settings.NewPerDay
 	}
-	fresh := newCards(st, d, scope, kind, rng)
+	a, b := newCards(st, d, scope, kind)
+	if random != nil {
+		shuffle(random, due)
+		shuffle(random, a)
+		shuffle(random, b)
+	}
+	fresh := append(a, b...)
+	if random != nil && allow >= len(fresh) {
+		shuffle(random, fresh)
+	}
 	fresh = fresh[:min(allow, len(fresh))]
 	isFresh := map[string]bool{}
 	for _, id := range fresh {

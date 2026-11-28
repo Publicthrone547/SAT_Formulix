@@ -23,6 +23,7 @@ type State struct {
 
 	Session      *Session `json:"-"` // never saved
 	LastAnswerAt int64    `json:"-"` // epoch ms of the last confirmed answer
+	lastFirst    string   // the card the previous session opened with
 	memo         tickMemo
 }
 

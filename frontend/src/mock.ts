@@ -257,9 +257,9 @@ export const service = {
         .sort((a, b) => st.cards.get(a.id)!.dueAt - st.cards.get(b.id)!.dueAt).slice(0, 10)
         .map((c) => ({ kind: "card" as const, id: c.id }));
     } else {
-      const due = deck.cards.filter((c) => inScope(c) && eligible(c) && isDue(st.cards.get(c.id)));
+      const due = shuffle(deck.cards.filter((c) => inScope(c) && eligible(c) && isDue(st.cards.get(c.id))));
       const allow = mode === "more" ? st.settings.newPerDay : Math.max(0, st.settings.newPerDay - st.newToday);
-      const fresh = deck.cards.filter((c) => inScope(c) && eligible(c) && isNew(st.cards.get(c.id))).slice(0, allow);
+      const fresh = shuffle(deck.cards.filter((c) => inScope(c) && eligible(c) && isNew(st.cards.get(c.id)))).slice(0, allow);
       queue = [];
       let d = 0, n = 0;
       while (d < due.length || n < fresh.length) {

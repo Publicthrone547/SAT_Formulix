@@ -2,6 +2,7 @@ package core
 
 import (
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -177,14 +178,103 @@ func TestAllowanceTiersAndFilters(t *testing.T) {
 	}
 }
 
-func TestShuffledNewCardsKeepTiers(t *testing.T) {
+func sorted(q []Item) string {
+	var out []string
+	for _, it := range q {
+		out = append(out, it.ID)
+	}
+	slices.Sort(out)
+	return strings.Join(out, " ")
+}
+
+func TestShuffledOrderIsRandom(t *testing.T) {
 	d := testDeck()
 	st := NewState()
 	st.Settings.ShowNotes = false
-	st.Settings.NewPerDay = 50
-	q := BuildQueue(st, d, t0, "t1", "due", "choose", rng())
-	if len(q) != 8 || !strings.HasPrefix(q[6].ID, "b") || !strings.HasPrefix(q[7].ID, "b") {
-		t.Fatalf("queue %q", ids(q))
+	for i, id := range []string{"a1", "a2", "a3", "a4", "a5", "a6", "b1", "b2"} {
+		seen(st, id, t0.Add(-time.Duration(20-i)*time.Minute))
+	}
+	// Due items: the same set every time, in an order that depends on the
+	// random source, not on how overdue they are.
+	orders := map[string]bool{}
+	for seed := uint64(1); seed <= 20; seed++ {
+		q := BuildQueue(st, d, t0, "t1", "due", "choose", rand.New(rand.NewPCG(seed, 9)))
+		if sorted(q) != "a1 a2 a3 a4 a5 a6 b1 b2" {
+			t.Fatalf("due set %q", ids(q))
+		}
+		orders[ids(q)] = true
+	}
+	if len(orders) < 15 {
+		t.Fatalf("only %d different orders in 20 sessions", len(orders))
+	}
+
+	// New cards with no daily limit: fully shuffled, the less common ones
+	// are not kept for the end.
+	fresh := NewState()
+	fresh.Settings.ShowNotes = false
+	bEarly := 0
+	for seed := uint64(1); seed <= 40; seed++ {
+		q := BuildQueue(fresh, d, t0, "t1", "due", "choose", rand.New(rand.NewPCG(seed, 9)))
+		if len(q) != 8 {
+			t.Fatalf("new set %q", ids(q))
+		}
+		if strings.HasPrefix(q[0].ID, "b") || strings.HasPrefix(q[1].ID, "b") {
+			bEarly++
+		}
+	}
+	if bEarly == 0 {
+		t.Fatal("less common cards never come early")
+	}
+
+	// With a daily limit the very common ones still come first.
+	fresh.Settings.NewPerDay = 3
+	for seed := uint64(1); seed <= 10; seed++ {
+		q := BuildQueue(fresh, d, t0, "t1", "due", "choose", rand.New(rand.NewPCG(seed, 9)))
+		if len(q) != 3 || !strings.HasPrefix(q[0].ID, "a") || !strings.HasPrefix(q[1].ID, "a") || !strings.HasPrefix(q[2].ID, "a") {
+			t.Fatalf("limited %q", ids(q))
+		}
+	}
+}
+
+func TestSessionsDoNotOpenWithTheSameCard(t *testing.T) {
+	d := testDeck()
+	st := NewState()
+	st.Settings.ShowNotes = false
+	st.Settings.Reverse = false
+	seen(st, "a1", t0.Add(-time.Hour))
+	seen(st, "a2", t0.Add(-time.Hour))
+	st.Settings.NewPerDay = 0
+	r := rng()
+	prev := ""
+	for i := 0; i < 30; i++ {
+		if _, err := StartSession(st, d, t0, "t1", "due", "choose", r); err != nil {
+			t.Fatal(err)
+		}
+		first := st.Session.Current.ID
+		if first == prev {
+			t.Fatalf("session %d opened with %s again", i, first)
+		}
+		prev = first
+		Leave(st)
+	}
+}
+
+func TestAheadIsRandomWhenShuffled(t *testing.T) {
+	d := testDeck()
+	st := NewState()
+	for i, id := range []string{"a1", "a2", "a3", "a4", "a5", "a6", "b1", "b2", "v1", "v2", "v3", "v4", "v5"} {
+		seen(st, id, t0.Add(time.Duration(i+1)*time.Hour))
+	}
+	orders := map[string]bool{}
+	for seed := uint64(1); seed <= 12; seed++ {
+		q := BuildQueue(st, d, t0, "", "ahead", "choose", rand.New(rand.NewPCG(seed, 3)))
+		if len(q) != 10 {
+			t.Fatalf("ahead %q", ids(q))
+		}
+		orders[ids(q)] = true
+	}
+	if len(orders) < 10 {
+		t.Fatalf("only %d different picks in 12 sessions", len(orders))
 	}
 }
 
