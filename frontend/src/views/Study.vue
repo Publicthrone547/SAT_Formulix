@@ -10,6 +10,7 @@ import OptionTile from "../components/OptionTile.vue";
 import RepeatBar from "../components/RepeatBar.vue";
 import Rich from "../components/Rich.vue";
 import SessionBar from "../components/SessionBar.vue";
+import LangSwitch from "../components/LangSwitch.vue";
 import Figure from "../figures/Figure.vue";
 import WriteBox from "../components/WriteBox.vue";
 import { box, reportOnce } from "../diag";
@@ -208,6 +209,7 @@ const nextIn = computed(() => {
       <span class="grow" />
       <span v-if="combo >= 2" :key="combo" class="combo"><span class="num">{{ combo }}</span> {{ tr("in a row", "подряд") }}</span>
       <span v-if="!end && item" class="count num">{{ isNote ? tr("Note", "Заметка") : `${s.index} / ${s.total}` }}</span>
+      <LangSwitch />
     </header>
     <SessionBar :rail="rail" />
 

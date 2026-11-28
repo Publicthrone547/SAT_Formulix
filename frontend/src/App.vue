@@ -7,9 +7,8 @@ import Today from "./views/Today.vue";
 import Library from "./views/Library.vue";
 import Settings from "./views/Settings.vue";
 import Popover from "./views/Popover.vue";
-import { api } from "./api";
-import { lang, pl, tr } from "./i18n";
-import { run } from "./store";
+import { pl, tr } from "./i18n";
+import LangSwitch from "./components/LangSwitch.vue";
 
 const isPopover = location.hash.startsWith("#/popover") || (useMock && new URLSearchParams(location.search).get("view") === "popover");
 
@@ -28,10 +27,6 @@ const tabs = computed(() => [
   { id: "library" as const, label: tr("Formulas", "Формулы") },
   { id: "settings" as const, label: tr("Settings", "Настройки") },
 ]);
-
-function setLang(l: "en" | "ru") {
-  if (snap.value && l !== lang.value) run(api.UpdateSettings({ ...snap.value.settings, lang: l }));
-}
 </script>
 
 <template>
@@ -51,10 +46,7 @@ function setLang(l: "en" | "ru") {
           <span class="cell l4" />
           <span class="num">{{ streak }}</span> {{ pl(streak, "day", "days", "день", "дня", "дней") }} {{ tr("in a row", "подряд") }}
         </span>
-        <span class="lang" role="radiogroup" :aria-label="tr('Language', 'Язык')">
-          <button type="button" role="radio" :aria-checked="lang === 'en'" :class="{ on: lang === 'en' }" @click="setLang('en')">EN</button>
-          <button type="button" role="radio" :aria-checked="lang === 'ru'" :class="{ on: lang === 'ru' }" @click="setLang('ru')">RU</button>
-        </span>
+        <LangSwitch />
         </span>
       </header>
       <p v-if="error" class="apperr">{{ error }}</p>
@@ -91,10 +83,6 @@ nav { display: flex; gap: 4px; }
 }
 .tab:hover { color: var(--text); }
 .tab.on { color: var(--text); background: var(--panel-2); }
-.lang { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
-.lang button { height: 26px; min-width: 34px; border: none; border-radius: 6px; background: none; color: var(--text-3); font-size: 12px; font-weight: 700; cursor: pointer; }
-.lang button:hover { color: var(--text); }
-.lang button.on { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
 .streak { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
 .streak .cell { width: 12px; --glow: 6px; }

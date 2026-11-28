@@ -9,7 +9,7 @@ vi.mock("../api", () => {
     return Promise.resolve(null);
   };
   return {
-    api: { Answer: rec("Answer"), Confirm: rec("Confirm"), Undo: rec("Undo"), LeaveSession: rec("LeaveSession"), StartSession: rec("StartSession") },
+    api: { UpdateSettings: rec("UpdateSettings"), Answer: rec("Answer"), Confirm: rec("Confirm"), Undo: rec("Undo"), LeaveSession: rec("LeaveSession"), StartSession: rec("StartSession") },
     errMsg: String,
     on: () => () => {},
     initApi: async () => {},
@@ -103,6 +103,18 @@ describe("Study keys", () => {
     expect(w.find(".combo").text()).toBe("2 in a row");
     await w.setProps({ s: session({ rail: ["right", "wrong", "current"] }) });
     expect(w.find(".combo").exists()).toBe(false);
+    w.unmount();
+  });
+});
+
+describe("language switch in a session", () => {
+  it("is in the top bar and keeps the focus where it was", async () => {
+    const w = mount(Study, { props: { s: session() }, attachTo: document.body });
+    const sw = w.findAll(".top .lang button");
+    expect(sw.map((b) => b.text())).toEqual(["EN", "RU"]);
+    const down = new MouseEvent("mousedown", { cancelable: true, bubbles: true });
+    sw[1].element.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
     w.unmount();
   });
 });

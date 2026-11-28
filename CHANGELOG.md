@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 (2026-11-28)
+
+- The EN / RU switch is also in the top bar of a session, so the language can change mid-question. The question, the chosen answer and the selected repeat stay as they were, and Enter still confirms.
+
 ## 2.1.0 (2026-11-28)
 
 - The interface in Russian: an EN / RU switch in the top bar and in Settings. Formula names, topics, prompts, explanations and notes stay in English, as on the SAT. Reminders, their buttons and the menu bar menu follow the language.
