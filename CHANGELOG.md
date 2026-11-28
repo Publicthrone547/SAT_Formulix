@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 (2026-11-28)
+
+- The window is back to how 2.2.0 had it: it stays in its place among the other windows, and the green button puts it full screen in its own Space. It no longer comes over full-screen apps.
+
 ## 2.2.1 (2026-11-28)
 
 - When you open Formulix (Dock, menu bar, a notification, Cmd-Tab), its window comes to the screen you are on and stands over the app in front, full-screen apps included, instead of switching to another desktop. It still never opens on its own. The green button now fills the screen in place.
