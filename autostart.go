@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
-
 	"github.com/Publicthrone547/SAT_Formulix/internal/core"
 )
 
@@ -26,48 +24,51 @@ const launchAgentPlist = `<?xml version="1.0" encoding="UTF-8"?>
 </dict></plist>
 `
 
-// syncAutostart reads the login registration into the system view, and
-// brings it in line with the setting when the two differ.
+// Launch at login is a LaunchAgent that starts the app with --background,
+// so logging in puts Formulix in the menu bar and the Dock without opening
+// its window over whatever is on screen. (A login item registered through
+// SMAppService starts the app without arguments, which opened the window;
+// such a registration from an older version is removed.)
+
+// syncAutostart reads the login registration into the system view and
+// brings it in line with the setting.
 func (s *Shell) syncAutostart() {
 	if s.env.quiet() {
 		log.Printf("autostart skipped installed=%v dry=%v", s.env.installed, s.env.dry)
 		return
 	}
-	st, err := s.app.Autostart.Status()
-	log.Printf("autostart enabled=%v strategy=%s path=%s err=%v", st.Enabled, st.Strategy, st.Path, err)
 	s.mu.Lock()
 	want := s.st.Settings.LaunchAtLogin
 	s.mu.Unlock()
-	if err == nil && st.Enabled != want {
+	st, err := s.app.Autostart.Status()
+	log.Printf("autostart launchagent=%v loginitem=%v strategy=%s err=%v", launchAgentExists(), st.Enabled, st.Strategy, err)
+	if st.Enabled || launchAgentExists() != want {
 		s.setLaunchAtLogin(want)
 		return
 	}
-	s.setSys(func(v *core.SystemView) { v.LaunchAtLogin = st.Enabled })
+	s.setSys(func(v *core.SystemView) { v.LaunchAtLogin = launchAgentExists() })
 }
 
-// setLaunchAtLogin registers or removes the login item.
+// setLaunchAtLogin writes or removes the LaunchAgent.
 func (s *Shell) setLaunchAtLogin(on bool) {
 	if s.env.quiet() {
 		log.Printf("autostart set=%v skipped installed=%v dry=%v", on, s.env.installed, s.env.dry)
 		return
 	}
+	if st, _ := s.app.Autostart.Status(); st.Enabled {
+		if err := s.app.Autostart.Disable(); err != nil {
+			log.Printf("autostart loginitem disable err=%q", err)
+		}
+	}
 	if on {
-		err := s.app.Autostart.EnableWithOptions(application.AutostartOptions{Arguments: []string{"--background"}})
-		if err != nil {
-			log.Printf("autostart enable err=%q; writing a LaunchAgent", err)
-			if err := writeLaunchAgent(); err != nil {
-				log.Printf("autostart launchagent err=%q", err)
-			}
+		if err := writeLaunchAgent(); err != nil {
+			log.Printf("autostart launchagent err=%q", err)
 		}
 	} else {
-		if err := s.app.Autostart.Disable(); err != nil {
-			log.Printf("autostart disable err=%q", err)
-		}
 		removeLaunchAgent()
 	}
-	st, err := s.app.Autostart.Status()
-	log.Printf("autostart set=%v enabled=%v strategy=%s err=%v", on, st.Enabled, st.Strategy, err)
-	s.setSys(func(v *core.SystemView) { v.LaunchAtLogin = st.Enabled || (on && launchAgentExists()) })
+	log.Printf("autostart set=%v launchagent=%v", on, launchAgentExists())
+	s.setSys(func(v *core.SystemView) { v.LaunchAtLogin = launchAgentExists() })
 	s.push(s.Snapshot())
 }
 

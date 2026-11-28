@@ -42,7 +42,10 @@ func main() {
 		},
 		Assets: application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
 		Mac: application.MacOptions{
-			ActivationPolicy: application.ActivationPolicyAccessory,
+			// A regular app: a Dock icon, Cmd-Tab, and a window that stays in
+			// its own place among the others (and can go full screen into its
+			// own Space) instead of floating over whatever is in front.
+			ActivationPolicy: application.ActivationPolicyRegular,
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
 		SingleInstance: &application.SingleInstanceOptions{
@@ -59,6 +62,8 @@ func main() {
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 38,
 			TitleBar:                application.MacTitleBarHiddenInset,
+			WindowLevel:             application.MacWindowLevelNormal,
+			CollectionBehavior:      application.MacWindowCollectionBehaviorFullScreenPrimary,
 		},
 		BackgroundColour: application.NewRGB(14, 16, 20),
 	})

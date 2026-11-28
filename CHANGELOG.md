@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 (2026-11-28)
+
+- Formulix is a regular app now: it has a Dock icon and is in Cmd-Tab, and its window stays in its place among the other windows instead of appearing over them. The green button puts it full screen in its own Space.
+- Opening at login no longer opens the window: Formulix starts in the menu bar and the Dock. Click either to open it. The old login item is replaced on first start.
+
 ## 2.1.1 (2026-11-28)
 
 - The EN / RU switch is also in the top bar of a session, so the language can change mid-question. The question, the chosen answer and the selected repeat stay as they were, and Enter still confirms.
