@@ -4,8 +4,9 @@
 package core
 
 // StateVersion is the version of the stored state format. Version 2 made
-// "all new formulas" the default; older files are moved to it on load.
-const StateVersion = 2
+// "all new formulas" the default, version 3 opening at login; older files
+// are moved to both on load.
+const StateVersion = 3
 
 // AllNew is the "new formulas per day" value that means no daily limit.
 const AllNew = 999
@@ -83,7 +84,7 @@ func DefaultSettings() Settings {
 		RemindFrom:        9 * 60,
 		RemindUntil:       22 * 60,
 		RemindEveryMin:    60,
-		LaunchAtLogin:     false,
+		LaunchAtLogin:     true,
 	}
 }
 
@@ -123,6 +124,10 @@ func (st *State) Fix() {
 		// The owner studies every formula: lift the old limit of 15 a day.
 		st.Settings.NewPerDay = AllNew
 	}
+	if st.Version < 3 {
+		// The owner wants the app running from login on.
+		st.Settings.LaunchAtLogin = true
+	}
 	st.Version = StateVersion
 	st.Settings = Sanitize(st.Settings)
 }
@@ -157,7 +162,10 @@ type TodayView struct {
 	Known      int         `json:"known"`    // cards at an interval of a week or more
 	Learning   int         `json:"learning"`
 	Trouble    int         `json:"trouble"`
-	New        int         `json:"new"` // cards never answered, set-aside ones excluded
+	New        int         `json:"new"`        // cards never answered, set-aside ones excluded
+	WriteTotal int         `json:"writeTotal"` // cards that can be asked as "write the formula"
+	WriteDue   int         `json:"writeDue"`
+	WriteNew   int         `json:"writeNew"`
 	Topics     []TopicView `json:"topics"`
 }
 
@@ -177,6 +185,7 @@ type Bubble struct {
 
 type SessionView struct {
 	TopicName string    `json:"topicName"`
+	Kind      string    `json:"kind"`  // choose | write
 	Index     int       `json:"index"` // confirmed + 1
 	Total     int       `json:"total"` // confirmed + still queued, including the current item
 	Rail      []string  `json:"rail"`  // per item: right | wrong | read | current | ahead
@@ -199,15 +208,20 @@ type ItemView struct {
 	Formula   string   `json:"formula"` // HTML: the formula in a reverse question
 	Body      string   `json:"body"`    // HTML: the note body
 	Fig       string   `json:"fig"`
-	Options   []string `json:"options"` // HTML, four entries; empty for a note
+	Options   []string `json:"options"` // HTML, four entries; empty for a note or a written card
 	Sheet     bool     `json:"sheet"`
+	Write     bool     `json:"write"`  // type the formula instead of choosing
+	Vars      []string `json:"vars"`   // the variables the formula uses
+	Expect    string   `json:"expect"` // the formula as plain text, for the checker
 }
 
 type Feedback struct {
 	Chosen  int    `json:"chosen"`
 	Right   int    `json:"right"`
 	Correct bool   `json:"correct"`
-	Why     string `json:"why"` // HTML
+	Why     string `json:"why"`     // HTML
+	Written string `json:"written"` // what was typed (write)
+	Answer  string `json:"answer"`  // HTML: the card's formula
 }
 
 type Chip struct {

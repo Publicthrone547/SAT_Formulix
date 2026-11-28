@@ -23,6 +23,13 @@ export function Answer(option: number): $CancellablePromise<core$0.Snapshot> {
 }
 
 /**
+ * AnswerWritten records a typed formula and whether it was right.
+ */
+export function AnswerWritten(text: string, correct: boolean): $CancellablePromise<core$0.Snapshot> {
+    return $Call.ByID(26320971, text, correct);
+}
+
+/**
  * Confirm schedules the current item; 0 = do not repeat (notes only).
  */
 export function Confirm(minutes: number): $CancellablePromise<core$0.Snapshot> {
@@ -113,10 +120,10 @@ export function Snooze(minutes: number): $CancellablePromise<core$0.Snapshot> {
 
 /**
  * StartSession opens a session. scope "" means all topics; mode is due,
- * ahead or more.
+ * ahead, more or all; kind is choose (four options) or write (type it).
  */
-export function StartSession(scope: string, mode: string): $CancellablePromise<core$0.Snapshot> {
-    return $Call.ByID(13616470, scope, mode);
+export function StartSession(scope: string, mode: string, kind: string): $CancellablePromise<core$0.Snapshot> {
+    return $Call.ByID(13616470, scope, mode, kind);
 }
 
 /**

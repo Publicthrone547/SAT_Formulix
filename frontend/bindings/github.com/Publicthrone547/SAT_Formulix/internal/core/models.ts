@@ -42,6 +42,16 @@ export interface Feedback {
      * HTML
      */
     "why": string;
+
+    /**
+     * what was typed (write)
+     */
+    "written": string;
+
+    /**
+     * HTML: the card's formula
+     */
+    "answer": string;
 }
 
 export interface ItemView {
@@ -76,10 +86,25 @@ export interface ItemView {
     "fig": string;
 
     /**
-     * HTML, four entries; empty for a note
+     * HTML, four entries; empty for a note or a written card
      */
     "options": string[] | null;
     "sheet": boolean;
+
+    /**
+     * type the formula instead of choosing
+     */
+    "write": boolean;
+
+    /**
+     * the variables the formula uses
+     */
+    "vars": string[] | null;
+
+    /**
+     * the formula as plain text, for the checker
+     */
+    "expect": string;
 }
 
 export interface LibraryItem {
@@ -140,6 +165,11 @@ export interface ReminderView {
 
 export interface SessionView {
     "topicName": string;
+
+    /**
+     * choose | write
+     */
+    "kind": string;
 
     /**
      * confirmed + 1
@@ -265,6 +295,13 @@ export interface TodayView {
      * cards never answered, set-aside ones excluded
      */
     "new": number;
+
+    /**
+     * cards that can be asked as "write the formula"
+     */
+    "writeTotal": number;
+    "writeDue": number;
+    "writeNew": number;
     "topics": TopicView[] | null;
 }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-11-28)
+
+- Two sections on Today: Choose (pick the formula out of four) and Write (type it yourself).
+- Write: type a formula as plain text, such as 4/3pir^3, sqrt(h^2+(s/2)^2) or 1/2bh; π, θ, √ and ² work too. It is set in KaTeX as you type and checked by value, so any correct form counts. A typo or a letter that is not in the formula is pointed out without counting as an answer. 112 of the 169 cards can be written.
+- Formulix opens at login by default, without a window; an older installation is switched to that on update.
+
 ## 1.1.0 (2026-11-28)
 
 - Every formula, not 15 a day: new formulas per day now defaults to all of them, and progress saved by 1.0.0 is moved to that.

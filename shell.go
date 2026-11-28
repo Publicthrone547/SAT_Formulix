@@ -267,7 +267,7 @@ func (s *Shell) testReminder() {
 func (s *Shell) studyNow(source string) {
 	s.hidePopover()
 	if snap := s.current(); snap.Session == nil || snap.Session.Ended != nil {
-		_, _ = s.startSession("", "due", source)
+		_, _ = s.startSession("", "due", "choose", source)
 	}
 	s.openMain()
 }
@@ -283,13 +283,11 @@ func (s *Shell) shutdown() {
 
 // --- commands -------------------------------------------------------------
 
-func (s *Shell) startSession(scope, mode, source string) (core.Snapshot, error) {
-	var line string
+func (s *Shell) startSession(scope, mode, kind, source string) (core.Snapshot, error) {
 	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
-		acts, err := core.StartSession(st, s.deck, now, scope, mode, s.rng)
+		acts, err := core.StartSession(st, s.deck, now, scope, mode, kind, s.rng)
 		if err == nil {
-			line = fmt.Sprintf("study scope=%q mode=%s items=%d first=%s source=%s", scope, st.Session.Mode, len(st.Session.Queue)+1, currentID(st), source)
-			log.Print(line)
+			log.Print(fmt.Sprintf("study scope=%q mode=%s kind=%s items=%d first=%s source=%s", scope, st.Session.Mode, st.Session.Kind, len(st.Session.Queue)+1, currentID(st), source))
 		} else {
 			log.Printf("study scope=%q mode=%s err=%q", scope, mode, err)
 		}
@@ -312,6 +310,17 @@ func (s *Shell) answer(option int) (core.Snapshot, error) {
 		}
 		q := st.Session.Q
 		log.Printf("answer card=%s option=%d correct=%v reverse=%v", st.Session.Current.ID, option+1, option == q.Right, q.Reverse)
+		return nil, nil
+	})
+}
+
+func (s *Shell) answerWritten(text string, correct bool) (core.Snapshot, error) {
+	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
+		if err := core.AnswerWritten(st, text, correct); err != nil {
+			log.Printf("write err=%q", err)
+			return nil, err
+		}
+		log.Printf("write card=%s text=%q correct=%v", st.Session.Current.ID, text, correct)
 		return nil, nil
 	})
 }
@@ -394,9 +403,13 @@ func (s *Shell) runScript(script string) {
 		var err error
 		switch f[0] {
 		case "study":
-			_, err = s.startSession(arg, "due", "script")
+			_, err = s.startSession(arg, "due", "choose", "script")
 		case "ahead":
-			_, err = s.startSession(arg, "ahead", "script")
+			_, err = s.startSession(arg, "ahead", "choose", "script")
+		case "write":
+			_, err = s.startSession(arg, "due", "write", "script")
+		case "wrote":
+			_, err = s.answerWritten("(scripted)", arg == "right")
 		case "answer":
 			_, err = s.answer(n - 1)
 		case "right":

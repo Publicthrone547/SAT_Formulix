@@ -11,6 +11,7 @@ import RepeatBar from "../components/RepeatBar.vue";
 import Rich from "../components/Rich.vue";
 import TimingRail from "../components/TimingRail.vue";
 import Figure from "../figures/Figure.vue";
+import WriteBox from "../components/WriteBox.vue";
 
 const props = defineProps<{ s: SessionView }>();
 
@@ -44,7 +45,7 @@ watch(
       armedAt.value = performance.now() + (fresh && isNote.value ? 0 : 250);
       await nextTick();
       nextBtn.value?.focus();
-    } else if (fresh) {
+    } else if (fresh && !item.value?.write) {
       (document.activeElement as HTMLElement | null)?.blur();
     }
   },
@@ -96,7 +97,7 @@ async function leave() {
 }
 
 async function start(mode: string) {
-  await run(api.StartSession("", mode));
+  await run(api.StartSession("", mode, props.s.kind || "choose"));
 }
 
 function onKey(e: KeyboardEvent) {
@@ -117,6 +118,7 @@ function onKey(e: KeyboardEvent) {
     return;
   }
   if (!showBar.value) {
+    if (item.value?.write) return;
     const n = Number(e.key);
     if (n >= 1 && n <= options.value.length) {
       e.preventDefault();
@@ -195,6 +197,7 @@ const nextIn = computed(() => {
         <span class="right">
           <span v-if="item.sheet && fb" class="label sheetnote">On the reference sheet</span>
           <span class="label count">{{ isNote ? "Note" : `${s.index} of ${s.total}` }}</span>
+          <span v-if="s.kind === 'write'" class="label mode">Write</span>
           <button class="link" type="button" @click="leave">Leave</button>
         </span>
       </header>
@@ -207,6 +210,7 @@ const nextIn = computed(() => {
         <Rich v-if="item.reverse" class="formula" :html="item.formula" />
 
         <Rich v-if="isNote" tag="p" class="notebody" :html="item.body" />
+        <WriteBox v-else-if="item.write" :item="item" :fb="fb" />
         <ol v-else class="opts">
           <OptionRow
             v-for="(o, i) in options"
@@ -224,6 +228,7 @@ const nextIn = computed(() => {
       <p class="verdict" aria-live="polite">
         <template v-if="fb">
           <strong v-if="fb.correct" class="ok">Correct.</strong>
+          <strong v-else-if="item.write" class="no">{{ fb.written ? "Not quite." : "Here it is." }}</strong>
           <strong v-else class="no">Not quite. The answer is {{ fb.right + 1 }}.</strong>
           <Rich v-if="fb.why" class="why" :html="fb.why" />
         </template>
@@ -268,6 +273,7 @@ const nextIn = computed(() => {
 .head :focus-visible { outline-color: #fff; }
 .head .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
 .head > .link { margin-left: auto; }
+.mode.label { background: rgba(255, 255, 255, 0.2); padding: 2px 8px; border-radius: 999px; }
 .sheetnote.label { color: rgba(255, 255, 255, 0.8); font-weight: 500; }
 .count { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 

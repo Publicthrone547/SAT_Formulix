@@ -19,7 +19,7 @@ type tickMemo struct {
 // whether the due count, the next due time or the date changed since the
 // previous tick.
 func Tick(st *State, d *deck.Deck, now time.Time) ([]Action, bool) {
-	due := dueList(st, d, now, "")
+	due := dueList(st, d, now, "", "")
 	next := nextDue(st, d, now, true)
 	day := dateKey(now)
 	changed := !st.memo.seen || len(due) != st.memo.due || next != st.memo.next || day != st.memo.day
@@ -90,7 +90,7 @@ func NextRemindAt(st *State, d *deck.Deck, now time.Time) int64 {
 		return 0
 	}
 	at := now.UnixMilli()
-	if len(dueList(st, d, now, "")) == 0 {
+	if len(dueList(st, d, now, "", "")) == 0 {
 		next := nextDue(st, d, now, true)
 		if next == 0 {
 			return 0

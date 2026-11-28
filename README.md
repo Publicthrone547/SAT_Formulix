@@ -2,7 +2,7 @@
 
 A macOS menu bar app that drills SAT geometry formulas.
 
-It asks one formula at a time with four numbered answers. Press 1–4, read the verdict, then choose when that formula comes back: 1 minute, 10 minutes, 1 day, 3 days, a week, a month, or any time you like. A sensible choice is already selected, so one key is enough. Every formula is open from day one; "Go through all" runs through the whole deck in one go. The menu bar shows how many formulas are due, its panel has Study now and the reminder controls, and a notification says so between the hours you set.
+It has two sections. In Choose it asks one formula at a time with four numbered answers. In Write you type the formula yourself, such as `4/3pir^3`, and it is checked by value, so `4/3*π*r³` counts too. Press 1–4, read the verdict, then choose when that formula comes back: 1 minute, 10 minutes, 1 day, 3 days, a week, a month, or any time you like. A sensible choice is already selected, so one key is enough. Every formula is open from day one; "Go through all" runs through the whole deck in one go. The menu bar shows how many formulas are due, its panel has Study now and the reminder controls, and a notification says so between the hours you set.
 
 The deck has 169 cards and 30 short notes. Every card is a formula needed by at least one of 716 unique geometry questions from real Digital SAT forms; cards needed by five or more are marked "Very common". Wrong answers are the real slips: the diameter used as the radius, a missing ½ or ⅓, the slant height used as the height.
 
@@ -17,7 +17,7 @@ The deck has 169 cards and 30 short notes. Every card is a formula needed by at 
 | Z | undo the previous answer | undo the previous answer |
 | Esc | leave the session | leave the session |
 
-Progress is saved in `~/Library/Application Support/Formulix/state.json` after every answer. The log is `~/Library/Logs/Formulix/formulix.log`.
+Formulix opens at login (without a window) unless you turn that off in Settings. Progress is saved in `~/Library/Application Support/Formulix/state.json` after every answer. The log is `~/Library/Logs/Formulix/formulix.log`.
 
 ## Build
 

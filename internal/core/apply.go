@@ -21,17 +21,20 @@ var (
 
 // StartSession opens a session over a topic ("" for all) in a mode: due,
 // ahead or more. A due session with nothing in it falls back to ahead.
-func StartSession(st *State, d *deck.Deck, now time.Time, scope, mode string, rng *rand.Rand) ([]Action, error) {
+func StartSession(st *State, d *deck.Deck, now time.Time, scope, mode, kind string, rng *rand.Rand) ([]Action, error) {
 	if mode != "ahead" && mode != "more" && mode != "all" {
 		mode = "due"
+	}
+	if kind != "write" {
+		kind = "choose"
 	}
 	if scope != "" && d.TopicName(scope) == "" {
 		scope = ""
 	}
-	q := BuildQueue(st, d, now, scope, mode, rng)
+	q := BuildQueue(st, d, now, scope, mode, kind, rng)
 	if len(q) == 0 && mode == "due" {
 		mode = "ahead"
-		q = BuildQueue(st, d, now, scope, mode, rng)
+		q = BuildQueue(st, d, now, scope, mode, kind, rng)
 	}
 	if len(q) == 0 {
 		return nil, ErrNothing
@@ -43,7 +46,7 @@ func StartSession(st *State, d *deck.Deck, now time.Time, scope, mode string, rn
 	if scope != "" {
 		name = d.TopicName(scope)
 	}
-	st.Session = &Session{Scope: scope, Mode: mode, TopicName: name, Queue: q, Chosen: -1}
+	st.Session = &Session{Scope: scope, Mode: mode, Kind: kind, TopicName: name, Queue: q, Chosen: -1}
 	advance(st, d, rng)
 	return []Action{{Kind: "clear"}}, nil
 }
@@ -57,13 +60,33 @@ func Answer(st *State, option int) error {
 	if s.Current.Kind != "card" || s.Q == nil {
 		return ErrBadOption
 	}
-	if s.Chosen >= 0 {
+	if s.HasAnswer {
 		return ErrAnswered
 	}
 	if option < 0 || option >= len(s.Q.Options) {
 		return ErrBadOption
 	}
 	s.Chosen = option
+	s.HasAnswer, s.Correct = true, option == s.Q.Right
+	return nil
+}
+
+// AnswerWritten records a typed formula and whether the window found it
+// equal to the card's (the checker lives with the formula parser in the
+// window). An empty text with correct false means "I don't know".
+func AnswerWritten(st *State, text string, correct bool) error {
+	s := st.Session
+	if s == nil || s.Current == nil {
+		return ErrNoSession
+	}
+	if s.Kind != "write" || s.Current.Kind != "card" {
+		return ErrBadOption
+	}
+	if s.HasAnswer {
+		return ErrAnswered
+	}
+	s.Written = text
+	s.HasAnswer, s.Correct = true, correct
 	return nil
 }
 
@@ -76,7 +99,7 @@ func Confirm(st *State, d *deck.Deck, now time.Time, minutes int, rng *rand.Rand
 		return ErrNoSession
 	}
 	it := *s.Current
-	if it.Kind == "card" && s.Chosen < 0 {
+	if it.Kind == "card" && !s.HasAnswer {
 		return ErrNotAnswered
 	}
 	minutes = max(0, minutes)
@@ -87,6 +110,7 @@ func Confirm(st *State, d *deck.Deck, now time.Time, minutes int, rng *rand.Rand
 	key := dateKey(now)
 	rec := &undoRec{sess: s.clone(), item: it, dayKey: key, lastAnswerAt: st.LastAnswerAt}
 	rec.sess.Chosen = -1
+	rec.sess.Written, rec.sess.HasAnswer, rec.sess.Correct = "", false, false
 	if v := st.Cards[it.ID]; v != nil && it.Kind == "card" {
 		c := *v
 		rec.card = &c
@@ -107,7 +131,7 @@ func Confirm(st *State, d *deck.Deck, now time.Time, minutes int, rng *rand.Rand
 	}
 	switch it.Kind {
 	case "card":
-		correct := s.Chosen == s.Q.Right
+		correct := s.Correct
 		cs := st.Cards[it.ID]
 		if cs == nil {
 			cs = &CardState{Step: -1}

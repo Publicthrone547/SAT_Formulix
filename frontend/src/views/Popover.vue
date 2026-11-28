@@ -20,7 +20,7 @@ function study() {
   api.OpenMain(true);
 }
 async function all() {
-  await api.StartSession("", "all");
+  await api.StartSession("", "all", "choose");
   api.OpenMain(false);
 }
 </script>

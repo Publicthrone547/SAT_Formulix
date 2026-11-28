@@ -16,9 +16,15 @@ type AppService struct{ sh *Shell }
 func (a *AppService) Snapshot() core.Snapshot { return a.sh.Snapshot() }
 
 // StartSession opens a session. scope "" means all topics; mode is due,
-// ahead or more.
-func (a *AppService) StartSession(scope string, mode string) core.Snapshot {
-	snap, _ := a.sh.startSession(scope, mode, "window")
+// ahead, more or all; kind is choose (four options) or write (type it).
+func (a *AppService) StartSession(scope string, mode string, kind string) core.Snapshot {
+	snap, _ := a.sh.startSession(scope, mode, kind, "window")
+	return snap
+}
+
+// AnswerWritten records a typed formula and whether it was right.
+func (a *AppService) AnswerWritten(text string, correct bool) core.Snapshot {
+	snap, _ := a.sh.answerWritten(text, correct)
 	return snap
 }
 

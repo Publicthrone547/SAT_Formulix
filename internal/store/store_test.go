@@ -38,7 +38,7 @@ func TestRoundTrip(t *testing.T) {
 func TestMissingSettingsGetDefaults(t *testing.T) {
 	dir := t.TempDir()
 	s, _ := Open(dir)
-	_ = os.WriteFile(s.Path, []byte(`{"version":2,"settings":{"newPerDay":7}}`), 0o600)
+	_ = os.WriteFile(s.Path, []byte(`{"version":3,"settings":{"newPerDay":7}}`), 0o600)
 	st, _, err := s.Load()
 	if err != nil {
 		t.Fatal(err)
