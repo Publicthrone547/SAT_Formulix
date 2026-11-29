@@ -16,9 +16,9 @@ describe("compile-deck", () => {
   it("compiles the real deck", () => {
     const root = resolve(process.cwd(), "..", "content");
     const d = compile(load(root));
-    expect(d.cards).toHaveLength(169);
-    expect(d.notes).toHaveLength(30);
-    expect(d.topics).toHaveLength(9);
+    expect(d.cards).toHaveLength(33);
+    expect(d.notes).toHaveLength(0);
+    expect(d.topics).toHaveLength(3);
   });
 
   it("renders math and escapes text", () => {

@@ -75,39 +75,15 @@
    t: 'Area of the side of a cone',
    a: '$\pi rl$',
    x: ['$\pi rh$', '$2\pi rl$', '$\pi r^2l$', '$\tfrac{1}{3}\pi rl$']}
-- {id: slant-cone, tier: A, fig: cone-slant,
-   q: 'Slant height of a cone with radius $r$ and height $h$',
-   t: 'Slant height of a cone',
-   a: '$\sqrt{r^2+h^2}$',
-   x: ['$\sqrt{h^2-r^2}$', '$r+h$', '$\sqrt{(2r)^2+h^2}$', '$\tfrac{1}{2}\sqrt{r^2+h^2}$'],
-   why: 'Radius, height and slant height form a right triangle. The slant height is its hypotenuse.'}
 - {id: sa-sq-pyramid, tier: A, fam: surface, fig: pyramid-sl,
    q: 'Surface area of a square pyramid with base side $s$ and slant height $l$',
    t: 'Surface area of a square pyramid',
    a: '$s^2+2sl$',
    x: ['$s^2+4sl$', '$s^2+sl$', '$s^2+\tfrac{1}{2}sl$', '$4s^2+2sl$'],
    why: 'The base $s^2$ plus four triangles of area $\tfrac{1}{2}sl$ each.'}
-- {id: slant-pyramid, tier: A, fig: pyramid-slant,
-   q: 'Slant height of a square pyramid with base side $s$ and height $h$',
-   t: 'Slant height of a square pyramid',
-   a: '$\sqrt{h^2+\left(\dfrac{s}{2}\right)^2}$',
-   x: ['$\sqrt{h^2+s^2}$', '$\sqrt{h^2-\left(\dfrac{s}{2}\right)^2}$', '$h+\dfrac{s}{2}$', '$\sqrt{h^2+2s^2}$'],
-   why: 'The right triangle runs from the center of the base to the middle of a side. That leg is $\tfrac{s}{2}$, not $s$.'}
-- {id: rect-pyramid-slant, tier: A, fig: rect-pyramid,
-   q: 'A pyramid has a rectangular base $l$ by $w$ and height $h$. The slant height of the face that stands on a side of length $l$ is',
-   t: 'Slant height on a rectangular pyramid',
-   a: '$\sqrt{h^2+\left(\dfrac{w}{2}\right)^2}$',
-   x: ['$\sqrt{h^2+\left(\dfrac{l}{2}\right)^2}$', '$\sqrt{h^2+w^2}$', '$\sqrt{h^2+l^2}$', '$\sqrt{h^2+\left(\dfrac{l+w}{2}\right)^2}$'],
-   why: 'That face is $\tfrac{w}{2}$ away from the center of the base. The two pairs of faces have different slant heights.'}
 - {id: sa-tetra, tier: B, fam: surface,
    q: 'Surface area of a pyramid whose four faces are equilateral triangles with edge $a$',
    t: 'Surface area of a pyramid with four equilateral faces',
    a: '$\sqrt{3}\,a^2$',
    x: ['$\dfrac{\sqrt{3}}{4}a^2$', '$4a^2$', '$\dfrac{\sqrt{3}}{2}a^2$', '$3\sqrt{3}\,a^2$'],
    why: 'Four faces, each with area $\tfrac{\sqrt{3}}{4}a^2$.'}
-- {id: sphere-in-cyl, tier: B,
-   q: 'A sphere of radius $r$ fits exactly inside a cylinder and touches both bases. The height of the cylinder is',
-   t: 'Height of a cylinder around a sphere',
-   a: '$2r$',
-   x: ['$r$', '$4r$', '$\pi r$', '$r\sqrt{2}$'],
-   why: 'The height equals the diameter of the sphere. A cube around the sphere has edge $2r$ as well.'}

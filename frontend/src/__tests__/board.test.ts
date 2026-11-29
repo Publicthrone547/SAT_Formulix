@@ -6,9 +6,10 @@ vi.mock("../store", () => ({ snap: { value: null } }));
 import { cellClass, cellWords, side } from "../board";
 
 describe("the board", () => {
-  it("is a 13 by 13 square for 169 formulas", () => {
-    expect(side(169)).toBe(13);
-    expect(side(170)).toBe(14);
+  it("is the smallest square that holds every formula", () => {
+    expect(side(33)).toBe(6);
+    expect(side(36)).toBe(6);
+    expect(side(37)).toBe(7);
     expect(side(0)).toBe(1);
   });
 

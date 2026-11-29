@@ -1,5 +1,4 @@
-// The board: every card as one cell, in deck order. 169 cards make a
-// 13 × 13 square.
+// The board: every card as one cell, in deck order, in a square.
 import { computed } from "vue";
 import { snap } from "./store";
 import { tr } from "./i18n";

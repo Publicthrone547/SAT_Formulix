@@ -1,7 +1,7 @@
 // Compiles the deck: reads content/ (YAML), checks it, renders every math
 // segment with KaTeX and writes internal/deck/deck.json, which the Go app
 // embeds. Run with `npm run deck` (or `make deck` from the repository root).
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
@@ -44,9 +44,6 @@ export function rich(src, where) {
     })
     .join("");
 }
-
-/** Answers that read as a formula but are not one: YZ is a side, not Y·Z. */
-const NOT_WRITABLE = new Set(["sim-order"]);
 
 /**
  * A card can be asked as "write the formula" when its answer is one math
@@ -106,7 +103,7 @@ export function compile(input) {
         x: c.x.map((s, i) => rich(s, `${c.id}.x[${i}]`)),
         why: c.why === undefined ? "" : rich(c.why, `${c.id}.why`),
         qText: c.q,
-        ...(NOT_WRITABLE.has(c.id) ? { write: "", vars: [] } : writable(c.a)),
+        ...writable(c.a),
       });
     }
   }
@@ -146,7 +143,9 @@ export function load(dir) {
   for (const f of readdirSync(join(dir, "deck")).filter((f) => f.endsWith(".yaml")).sort()) {
     cards[f.replace(/\.yaml$/, "")] = YAML.parse(readFileSync(join(dir, "deck", f), "utf8")) ?? [];
   }
-  const notes = YAML.parse(readFileSync(join(dir, "notes.yaml"), "utf8")) ?? [];
+  // Notes are optional: the deck has none now.
+  const notesFile = join(dir, "notes.yaml");
+  const notes = existsSync(notesFile) ? (YAML.parse(readFileSync(notesFile, "utf8")) ?? []) : [];
   return { topics, cards, notes };
 }
 

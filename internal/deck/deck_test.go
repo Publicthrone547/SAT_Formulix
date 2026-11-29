@@ -10,7 +10,7 @@ func TestEmbeddedDeck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Cards) != 169 || len(d.Notes) != 30 || len(d.Topics) != 9 {
+	if len(d.Cards) != 33 || len(d.Notes) != 0 || len(d.Topics) != 3 {
 		t.Fatalf("got %d cards, %d notes, %d topics", len(d.Cards), len(d.Notes), len(d.Topics))
 	}
 	fams := map[string]int{}
@@ -43,7 +43,7 @@ func TestEmbeddedDeck(t *testing.T) {
 			t.Errorf("%s: topic", n.ID)
 		}
 	}
-	if d.Card("vol-cone") == nil || d.Note("n-diameter") == nil || d.Order("area-rect") != 0 {
+	if d.Card("vol-cone") == nil || d.Order("area-rect") != 0 {
 		t.Fatal("index")
 	}
 	if !strings.Contains(d.Card("vol-cone").A, "katex") {

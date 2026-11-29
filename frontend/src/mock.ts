@@ -1,7 +1,7 @@
 // An in-memory fake of AppService for working on the interface in a browser
 // (npm run dev:mock). It reads the compiled deck, so every screen shows real
 // formulas, and it walks through fixed states chosen with ?state=:
-//   first | today (default) | question | right | wrong | reverse | note | end
+//   first | today (default) | question | right | wrong | reverse | end
 //   | write | write-right | write-wrong
 // and ?view=library|settings for the other screens.
 // The scheduling here is a simplified copy of the Go core; the Go tests are
@@ -404,18 +404,17 @@ function seed() {
   let r = 7;
   const rnd = () => ((r = (r * 1103515245 + 12345) >>> 0) / 2 ** 32);
   deck.cards.forEach((c, i) => {
-    const x = i + rnd() * 26 - 13;
-    if (x < 30) set(c.id, { step: 4, intervalMin: 10080, seen: 5, right: 5, dueAt: now() + 5 * 86_400_000 });
-    else if (x < 55) set(c.id, { step: 3, intervalMin: 4320, seen: 4, right: 4, dueAt: now() + 2 * 86_400_000 });
-    else if (x < 78) set(c.id, { step: 2, intervalMin: 1440, dueAt: rnd() < 0.35 ? now() - (i + 1) * MIN : now() + 86_400_000 });
-    else if (x < 100) set(c.id, { step: 1, intervalMin: 10, seen: 1, right: 1, dueAt: rnd() < 0.5 ? now() - (i + 1) * MIN : now() + 40 * MIN });
+    const x = i + rnd() * 8 - 4;
+    if (x < 8) set(c.id, { step: 4, intervalMin: 10080, seen: 5, right: 5, dueAt: now() + 5 * 86_400_000 });
+    else if (x < 14) set(c.id, { step: 3, intervalMin: 4320, seen: 4, right: 4, dueAt: now() + 2 * 86_400_000 });
+    else if (x < 20) set(c.id, { step: 2, intervalMin: 1440, dueAt: rnd() < 0.35 ? now() - (i + 1) * MIN : now() + 86_400_000 });
+    else if (x < 26) set(c.id, { step: 1, intervalMin: 10, seen: 1, right: 1, dueAt: rnd() < 0.5 ? now() - (i + 1) * MIN : now() + 40 * MIN });
   });
-  for (const id of ["slant-pyramid", "ceq-general-center", "cofn", "sim-parallel"]) {
+  for (const id of ["sa-sq-pyramid", "vol-pipe"]) {
     set(id, { wrong: 3, seen: 4, right: 1, step: 0, intervalMin: 10, dueAt: now() + 20 * MIN });
   }
   set(deck.cards[4].id, { aside: true });
   st.newToday = 7;
-  st.notes.set("n-semicircle", { read: true, dueAt: 0 });
 }
 
 const state = params.get("state") ?? "today";
@@ -437,22 +436,21 @@ if (["question", "right", "wrong", "reverse", "end"].includes(state)) {
     forceReverse = true;
     st.cards.set("vol-cone", { step: 3, dueAt: now() - MIN, intervalMin: 4320, seen: 3, right: 3, wrong: 0, aside: false });
   }
-  startWith([c("vol-cone"), c("slant-pyramid"), c("sa-cyl"), c("vol-sphere"), c("pyth"), c("ceq-standard")]);
+  startWith([c("vol-cone"), c("sa-sq-pyramid"), c("sa-cyl"), c("vol-sphere"), c("circ"), c("area-circle")]);
   st.session!.results = ["right", "right", "wrong", "right", "read", "right"];
   if (state === "right") service.Answer(st.session!.q!.right);
   if (state === "wrong") service.Answer((st.session!.q!.right + 1) % 4);
   if (state === "end") {
-    Object.assign(st.session!, { queue: [], current: null, ended: true, answered: 18, right: 15, missed: ["slant-pyramid", "ceq-general-center", "rect-pyramid-slant"] });
+    Object.assign(st.session!, { queue: [], current: null, ended: true, answered: 18, right: 15, missed: ["sa-sq-pyramid", "vol-pipe", "arc-len"] });
     st.session!.results = Array.from({ length: 18 }, (_, i) => ([3, 9, 14].includes(i) ? "wrong" : "right"));
   }
 }
-if (state === "note") startWith([{ kind: "note", id: "n-pyramid-triangle" }, c("slant-pyramid")]);
-if (state === "write") startWith([c("vol-sphere"), c("slant-pyramid"), c("arc-len")], "write");
+if (state === "write") startWith([c("vol-sphere"), c("sa-sq-pyramid"), c("arc-len")], "write");
 if (state === "write-right") {
-  startWith([c("vol-sphere"), c("slant-pyramid")], "write");
+  startWith([c("vol-sphere"), c("sa-sq-pyramid")], "write");
   service.AnswerWritten("4/3pir^3", true);
 }
 if (state === "write-wrong") {
-  startWith([c("slant-pyramid"), c("vol-sphere")], "write");
-  service.AnswerWritten("sqrt(h^2+s^2)", false);
+  startWith([c("sa-sq-pyramid"), c("vol-sphere")], "write");
+  service.AnswerWritten("s^2+4sl", false);
 }
