@@ -59,7 +59,7 @@ const st = {
   settings: {
     newPerDay: 999, order: "shuffled", suggest: "steps", fixedMinutes: 1440, showNotes: true, reverse: true,
     includeLessCommon: true, skipSheet: false, remind: true, remindFrom: 540, remindUntil: 1320,
-    remindEveryMin: 60, launchAtLogin: false, lang: new URLSearchParams(location.search).get("lang") === "ru" ? "ru" : "en",
+    remindEveryMin: 60, launchAtLogin: false,
   } as Settings,
   session: null as null | {
     scope: string; name: string; kind: string;

@@ -59,7 +59,7 @@ func View(st *State, d *deck.Deck, now time.Time) Snapshot {
 		Settings: st.Settings,
 		Today:    todayView(st, d, now, len(due)),
 	}
-	snap.Tray = trayView(snap.Today, now, st.Settings.Lang)
+	snap.Tray = trayView(snap.Today, now)
 	snap.Reminder = reminderView(st, d, now)
 	if st.Session != nil {
 		snap.Session = sessionView(st, d, now)
@@ -134,7 +134,7 @@ func todayView(st *State, d *deck.Deck, now time.Time, due int) TodayView {
 	return tv
 }
 
-func trayView(tv TodayView, now time.Time, lang string) TrayView {
+func trayView(tv TodayView, now time.Time) TrayView {
 	v := TrayView{Glyph: "empty"}
 	switch {
 	case tv.Due > 99:
@@ -144,13 +144,9 @@ func trayView(tv TodayView, now time.Time, lang string) TrayView {
 	}
 	switch {
 	case tv.Due > 0:
-		v.Status = DueTitleIn(tv.Due, lang)
-	case tv.NextDueAt > 0 && lang == "ru":
-		v.Status = "Следующая через " + FormatDurationIn(time.Duration(tv.NextDueAt-now.UnixMilli())*time.Millisecond, lang)
+		v.Status = DueTitle(tv.Due)
 	case tv.NextDueAt > 0:
 		v.Status = "Next one in " + FormatDuration(time.Duration(tv.NextDueAt-now.UnixMilli())*time.Millisecond)
-	case lang == "ru":
-		v.Status = "Ничего не запланировано"
 	default:
 		v.Status = "Nothing is scheduled"
 	}

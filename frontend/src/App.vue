@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pl } from "./format";
 import { computed, onMounted } from "vue";
 import { error, initStore, snap, view } from "./store";
 import { useMock } from "./api";
@@ -7,8 +8,6 @@ import Today from "./views/Today.vue";
 import Library from "./views/Library.vue";
 import Settings from "./views/Settings.vue";
 import Popover from "./views/Popover.vue";
-import { pl, tr } from "./i18n";
-import LangSwitch from "./components/LangSwitch.vue";
 
 const isPopover = location.hash.startsWith("#/popover") || (useMock && new URLSearchParams(location.search).get("view") === "popover");
 
@@ -23,9 +22,9 @@ onMounted(() => {
 const session = computed(() => snap.value?.session ?? null);
 const streak = computed(() => snap.value?.today.streak ?? 0);
 const tabs = computed(() => [
-  { id: "today" as const, label: tr("Today", "Сегодня") },
-  { id: "library" as const, label: tr("Formulas", "Формулы") },
-  { id: "settings" as const, label: tr("Settings", "Настройки") },
+  { id: "today" as const, label: "Today" },
+  { id: "library" as const, label: "Formulas" },
+  { id: "settings" as const, label: "Settings" },
 ]);
 </script>
 
@@ -44,9 +43,8 @@ const tabs = computed(() => [
         <span class="right">
         <span v-if="streak > 0" class="streak">
           <span class="cell l4" />
-          <span class="num">{{ streak }}</span> {{ pl(streak, "day", "days", "день", "дня", "дней") }} {{ tr("in a row", "подряд") }}
+          <span class="num">{{ streak }}</span> {{ pl(streak, "day", "days") }} in a row
         </span>
-        <LangSwitch />
         </span>
       </header>
       <p v-if="error" class="apperr">{{ error }}</p>
