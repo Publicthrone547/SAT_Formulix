@@ -16,7 +16,7 @@ describe("compile-deck", () => {
   it("compiles the real deck", () => {
     const root = resolve(process.cwd(), "..", "content");
     const d = compile(load(root));
-    expect(d.cards).toHaveLength(33);
+    expect(d.cards).toHaveLength(61);
     expect(d.notes).toHaveLength(0);
     expect(d.topics).toHaveLength(3);
   });

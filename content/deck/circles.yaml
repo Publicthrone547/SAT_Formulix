@@ -29,3 +29,15 @@
    t: 'Circumference from an arc',
    a: '$\dfrac{360}{\theta}\,s$',
    x: ['$\dfrac{\theta}{360}\,s$', '$\dfrac{180}{\theta}\,s$', '$\theta s$', '$360s$']}
+- {id: circle-in-square, tier: A, fig: circle-in-square,
+   q: 'A circle of radius $r$ is inscribed in a square. The perimeter of the square is',
+   t: 'Perimeter of a square around a circle',
+   a: '$8r$',
+   x: ['$4r$', '$2\pi r$', '$4r\sqrt{2}$', '$16r$'],
+   why: 'The side of the square equals the diameter, $2r$.'}
+- {id: area-circle-in-square, tier: B,
+   q: 'A circle is inscribed in a square with diagonal $d$. The area of the circle is',
+   t: 'Area of a circle inscribed in a square, from the diagonal',
+   a: '$\dfrac{\pi d^2}{8}$',
+   x: ['$\dfrac{\pi d^2}{4}$', '$\dfrac{\pi d^2}{2}$', '$\dfrac{\pi d^2}{16}$', '$\pi d^2$'],
+   why: 'The side of the square is $\tfrac{d}{\sqrt{2}}$, so the radius is $\tfrac{d}{2\sqrt{2}}$.'}

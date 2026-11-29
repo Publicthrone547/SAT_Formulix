@@ -117,8 +117,6 @@ function rectPyramid(): Drawing {
     math(P(o.x + 7, (apex.y + o.y) / 2 - 6), "h"),
     math(P(m.x, m.y + 17), "l"),
     math(add(mid(b, c), P(10, 6)), "w"),
-    seg(apex, m, { ask: true }),
-    ask(P(m.x + 12, (apex.y + m.y) / 2 + 24)),
   ];
 }
 

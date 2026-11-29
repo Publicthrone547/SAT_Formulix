@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.1.0 (2026-11-29)
+
+- 28 more formulas, each needed by at least one real question in the bank's Area and volume section or by area and perimeter questions elsewhere: perimeters of a square and of triangles, parallelogram, semicircle, path, square prism and square pyramid, rectangular pyramid, volumes from a diameter, a cylinder from its circumference, shapes inside each other, and how perimeter, area, surface area and volume scale in similar figures. 61 cards in all.
+- Not added, because no question needs them: the surface area of a sphere, the area of a sector, the area of a trapezoid.
+
 ## 3.0.0 (2026-11-29)
 
 - Only the formulas for area, perimeter, circumference, arc length, volume and surface area are left: 33 cards in three topics. Pythagorean triples, trigonometry values, angles, similarity, scale, circle equations, slant heights and diagonals are gone, and so are the notes. Progress on the formulas that stay is kept.

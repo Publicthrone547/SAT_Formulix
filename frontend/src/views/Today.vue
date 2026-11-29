@@ -156,7 +156,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
 
       <p class="scopeline">
         <span class="faint">{{ tr("Studying", "Учим") }}</span>
-        <strong>{{ sel ? sel.name : tr(`all ${t.totalCards} formulas`, `все ${t.totalCards} ${pl(t.totalCards, "", "", "формула", "формулы", "формул")}`) }}</strong>
+        <strong>{{ sel ? sel.name : tr(`all ${t.totalCards} formulas`, `все ${t.totalCards} ${pl(t.totalCards, "", "", "формулу", "формулы", "формул")}`) }}</strong>
         <button v-if="sel" class="link small" type="button" @click="scope = ''">{{ tr("Show all topics", "Все темы") }}</button>
       </p>
 
