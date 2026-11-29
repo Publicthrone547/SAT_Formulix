@@ -1,7 +1,7 @@
 // An in-memory fake of AppService for working on the interface in a browser
 // (npm run dev:mock). It reads the compiled deck, so every screen shows real
 // formulas, and it walks through fixed states chosen with ?state=:
-//   first | today (default) | question | right | wrong | reverse | end
+//   first | today (default) | question | right | wrong | reverse | end (?card=id asks one card)
 //   | write | write-right | write-wrong
 // and ?view=library|settings for the other screens.
 // The scheduling here is a simplified copy of the Go core; the Go tests are
@@ -431,7 +431,7 @@ function startWith(ids: Item[], kind = "choose") {
   advance();
 }
 const c = (id: string): Item => ({ kind: "card", id });
-if (["question", "right", "wrong", "reverse", "end"].includes(state)) {
+if (["question", "right", "wrong", "reverse", "end"].includes(state) && !params.get("card")) {
   if (state === "reverse") {
     forceReverse = true;
     st.cards.set("vol-cone", { step: 3, dueAt: now() - MIN, intervalMin: 4320, seen: 3, right: 3, wrong: 0, aside: false });
@@ -445,7 +445,9 @@ if (["question", "right", "wrong", "reverse", "end"].includes(state)) {
     st.session!.results = Array.from({ length: 18 }, (_, i) => ([3, 9, 14].includes(i) ? "wrong" : "right"));
   }
 }
-if (state === "write") startWith([c("vol-sphere"), c("sa-sq-pyramid"), c("arc-len")], "write");
+const only = params.get("card");
+if (only) startWith([c(only)], state === "write" ? "write" : "choose");
+else if (state === "write") startWith([c("vol-sphere"), c("sa-sq-pyramid"), c("arc-len")], "write");
 if (state === "write-right") {
   startWith([c("vol-sphere"), c("sa-sq-pyramid")], "write");
   service.AnswerWritten("4/3pir^3", true);

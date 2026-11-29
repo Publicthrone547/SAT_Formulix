@@ -10,7 +10,7 @@ func TestEmbeddedDeck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(d.Cards) != 33 || len(d.Notes) != 0 || len(d.Topics) != 3 {
+	if len(d.Cards) != 61 || len(d.Notes) != 0 || len(d.Topics) != 3 {
 		t.Fatalf("got %d cards, %d notes, %d topics", len(d.Cards), len(d.Notes), len(d.Topics))
 	}
 	fams := map[string]int{}

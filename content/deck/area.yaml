@@ -51,3 +51,63 @@
    t: 'Area of a triangle from two sides and an angle',
    a: '$\tfrac{1}{2}ab\sin C$',
    x: ['$ab\sin C$', '$\tfrac{1}{2}ab\cos C$', '$\tfrac{1}{2}ab\tan C$', '$\tfrac{1}{2}ab$']}
+- {id: perim-square, tier: A,
+   q: 'Perimeter of a square with side $s$',
+   t: 'Perimeter of a square',
+   a: '$4s$',
+   x: ['$s^2$', '$2s$', '$s^4$', '$4s^2$']}
+- {id: perim-tri, tier: A,
+   q: 'Perimeter of a triangle with sides $a$, $b$ and $c$',
+   t: 'Perimeter of a triangle',
+   a: '$a+b+c$',
+   x: ['$abc$', '$\tfrac{1}{2}(a+b+c)$', '$2(a+b+c)$', '$a+b$']}
+- {id: perim-iso, tier: B,
+   q: 'Perimeter of an isosceles triangle with base $x$ and two equal sides $y$',
+   t: 'Perimeter of an isosceles triangle',
+   a: '$x+2y$',
+   x: ['$2x+y$', '$x+y$', '$2x+2y$', '$xy^2$'],
+   why: 'One base and two equal sides.'}
+- {id: perim-equi, tier: A,
+   q: 'Perimeter of an equilateral triangle with side $s$',
+   t: 'Perimeter of an equilateral triangle',
+   a: '$3s$',
+   x: ['$s^3$', '$4s$', '$s^2$', '$\tfrac{3}{2}s$']}
+- {id: perim-equi-height, tier: B,
+   q: 'Perimeter of an equilateral triangle with height $h$',
+   t: 'Perimeter of an equilateral triangle from its height',
+   a: '$2\sqrt{3}\,h$',
+   x: ['$3h$', '$\sqrt{3}\,h$', '$3\sqrt{3}\,h$', '$\dfrac{3\sqrt{3}}{2}h$'],
+   why: 'The side is $\tfrac{2h}{\sqrt{3}}$, and the perimeter is three sides.'}
+- {id: area-para, tier: B,
+   q: 'Area of a parallelogram with base $b$ and height $h$',
+   t: 'Area of a parallelogram',
+   a: '$bh$',
+   x: ['$\tfrac{1}{2}bh$', '$2(b+h)$', '$b+h$', '$2bh$'],
+   why: 'The height is perpendicular to the base.'}
+- {id: semi-area, tier: B,
+   q: 'Area of a semicircle with radius $r$',
+   t: 'Area of a semicircle from its radius',
+   a: '$\tfrac{1}{2}\pi r^2$',
+   x: ['$\pi r^2$', '$\pi r$', '$\tfrac{1}{4}\pi r^2$', '$2\pi r^2$']}
+- {id: area-rect-semi, tier: B,
+   q: 'A semicircle stands on the side $l$ of an $l$ by $w$ rectangle, outside it. The area of the whole figure is',
+   t: 'Area of a rectangle with a semicircle on one side',
+   a: '$lw+\tfrac{1}{8}\pi l^2$',
+   x: ['$lw+\tfrac{1}{2}\pi l^2$', '$lw+\tfrac{1}{4}\pi l^2$', '$lw+\pi l^2$', '$lw+\tfrac{1}{2}\pi l$'],
+   why: 'The side $l$ is the diameter, so the radius is $\tfrac{l}{2}$.'}
+- {id: area-path, tier: B,
+   q: 'A path of width $x$ goes all the way around an $l$ by $w$ rectangle. The area of the path is',
+   t: 'Area of a path around a rectangle',
+   a: '$(l+2x)(w+2x)-lw$',
+   x: ['$(l+x)(w+x)-lw$', '$(l+2x)(w+2x)$', '$2x(l+w)$', '$(l+2x)(w+2x)+lw$'],
+   why: 'The big rectangle minus the inner one. The width is added on both sides.'}
+- {id: scale-perimeter, tier: A,
+   q: 'Every length of a figure is multiplied by $k$. Its perimeter is multiplied by',
+   t: 'Scale factor and perimeter',
+   a: '$k$',
+   x: ['$k^2$', '$2k$', '$4k$', '$k^3$']}
+- {id: scale-area, tier: A,
+   q: 'Every length of a figure is multiplied by $k$. Its area is multiplied by',
+   t: 'Scale factor and area',
+   a: '$k^2$',
+   x: ['$k$', '$2k$', '$k^3$', '$\sqrt{k}$']}

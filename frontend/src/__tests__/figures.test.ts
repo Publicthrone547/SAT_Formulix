@@ -19,7 +19,7 @@ describe("figures", () => {
         }
       }
       const asked = shapes.some((s) => s.ask);
-      const noAsk = ["cylinder", "pipe", "cone-rh", "cone-rl", "pyramid-sh", "pyramid-sl", "tri-parallel", "hourglass", "alt-hyp-pq", "right-tri-trig", "circle-tangent"];
+      const noAsk = ["cylinder", "pipe", "cone-rh", "cone-rl", "pyramid-sh", "pyramid-sl", "rect-pyramid", "tri-parallel", "hourglass", "alt-hyp-pq", "right-tri-trig", "circle-tangent"];
       expect(asked, id).toBe(!noAsk.includes(id));
     }
   });

@@ -7,9 +7,9 @@ import { cellClass, cellWords, side } from "../board";
 
 describe("the board", () => {
   it("is the smallest square that holds every formula", () => {
-    expect(side(33)).toBe(6);
-    expect(side(36)).toBe(6);
-    expect(side(37)).toBe(7);
+    expect(side(61)).toBe(8);
+    expect(side(64)).toBe(8);
+    expect(side(65)).toBe(9);
     expect(side(0)).toBe(1);
   });
 
