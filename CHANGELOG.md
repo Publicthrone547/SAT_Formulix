@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0 (2026-11-29)
+
+- The interface is in English only. The EN and RU switch and the language setting are gone.
+
 ## 3.2.0 (2026-11-29)
 
 - Tasks: a tab at the right edge of a question (or T) opens the real tasks that use its formula in a panel beside it. One task at a time, with its figure, and it checks your answer. Nothing in the panel changes when a formula comes back.

@@ -119,9 +119,6 @@ func dateKey(now time.Time) string { return now.Format("2006-01-02") }
 func Sanitize(s Settings) Settings {
 	d := DefaultSettings()
 	s.NewPerDay = max(0, min(AllNew, s.NewPerDay))
-	if s.Lang != "ru" {
-		s.Lang = "en"
-	}
 	if s.Order != "topic" {
 		s.Order = "shuffled"
 	}

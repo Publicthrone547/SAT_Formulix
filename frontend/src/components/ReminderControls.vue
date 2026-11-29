@@ -8,7 +8,6 @@ import { run, snap } from "../store";
 import { reminderText } from "../format";
 import { useNow } from "../clock";
 import Toggle from "./Toggle.vue";
-import { lang, tr } from "../i18n";
 
 const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false });
 
@@ -16,7 +15,7 @@ const now = useNow();
 const s = computed(() => snap.value!.settings);
 const r = computed(() => snap.value!.reminder);
 const sys = computed(() => snap.value!.system);
-const text = computed(() => reminderText(r.value, now.value, lang.value));
+const text = computed(() => reminderText(r.value, now.value));
 
 function save(patch: Partial<Settings>) {
   run(api.UpdateSettings({ ...s.value, ...patch }));
@@ -24,10 +23,10 @@ function save(patch: Partial<Settings>) {
 const on = computed({ get: () => s.value.remind, set: (v: boolean) => save({ remind: v }) });
 
 const every = computed(() => [
-  { label: tr("30 min", "30 мин"), m: 30 },
-  { label: tr("1 hour", "1 час"), m: 60 },
-  { label: tr("2 hours", "2 часа"), m: 120 },
-  { label: tr("4 hours", "4 часа"), m: 240 },
+  { label: "30 min", m: 30 },
+  { label: "1 hour", m: 60 },
+  { label: "2 hours", m: 120 },
+  { label: "4 hours", m: 240 },
 ]);
 
 const toTime = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -64,27 +63,27 @@ async function allow() {
         <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" />
       </svg>
       <div class="txt">
-        <h3>{{ tr("Reminders", "Напоминания") }}</h3>
+        <h3>Reminders</h3>
         <p class="status" aria-live="polite">{{ text }}</p>
       </div>
-      <Toggle v-model="on" :label="tr('Reminders', 'Напоминания')" />
+      <Toggle v-model="on" label="Reminders" />
     </div>
 
     <p v-if="s.remind && !sys.notifications" class="warn">
-      {{ tr("macOS has not allowed notifications yet.", "macOS пока не разрешил уведомления.") }}
-      <button class="btn sm" type="button" :disabled="asking" @click="allow">{{ tr("Allow notifications", "Разрешить") }}</button>
+      macOS has not allowed notifications yet.
+      <button class="btn sm" type="button" :disabled="asking" @click="allow">Allow notifications</button>
     </p>
 
     <div v-if="s.remind" class="acts">
-      <button v-if="r.status === 'snoozed'" class="btn quiet sm" type="button" @click="run(api.Resume())">{{ tr("Resume now", "Возобновить") }}</button>
-      <button v-else class="btn quiet sm" type="button" @click="run(api.Snooze(60))">{{ tr("Snooze 1 hour", "Отложить на час") }}</button>
-      <button class="btn quiet sm" type="button" @click="test">{{ sent ? tr("Sent", "Отправлено") : tr("Send a test", "Проверить") }}</button>
+      <button v-if="r.status === 'snoozed'" class="btn quiet sm" type="button" @click="run(api.Resume())">Resume now</button>
+      <button v-else class="btn quiet sm" type="button" @click="run(api.Snooze(60))">Snooze 1 hour</button>
+      <button class="btn quiet sm" type="button" @click="test">{{ sent ? "Sent" : "Send a test" }}</button>
     </div>
 
     <dl v-if="!props.compact && s.remind" class="rows">
       <div class="r">
-        <dt>{{ tr("At most every", "Не чаще чем раз в") }}</dt>
-        <dd class="chips" role="radiogroup" :aria-label="tr('At most every', 'Не чаще чем раз в')">
+        <dt>At most every</dt>
+        <dd class="chips" role="radiogroup" aria-label="At most every">
           <button
             v-for="e in every"
             :key="e.m"
@@ -100,10 +99,10 @@ async function allow() {
         </dd>
       </div>
       <div class="r">
-        <dt>{{ tr("Between", "Время") }}</dt>
+        <dt>Between</dt>
         <dd class="times">
           <input class="field" type="time" aria-label="From" :value="toTime(s.remindFrom)" @change="fromTime(($event.target as HTMLInputElement).value, false)" />
-          <span class="dim">{{ tr("and", "до") }}</span>
+          <span class="dim">and</span>
           <input class="field" type="time" aria-label="Until" :value="toTime(s.remindUntil)" @change="fromTime(($event.target as HTMLInputElement).value, true)" />
         </dd>
       </div>

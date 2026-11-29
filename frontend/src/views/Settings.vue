@@ -5,7 +5,6 @@ import { api, errMsg, type Settings } from "../api";
 import { error, run, snap } from "../store";
 import Toggle from "../components/Toggle.vue";
 import ReminderControls from "../components/ReminderControls.vue";
-import { lang, tr } from "../i18n";
 
 const s = computed(() => snap.value!.settings);
 const all = computed(() => s.value.newPerDay >= snap.value!.today.totalCards);
@@ -59,48 +58,41 @@ async function erase() {
   <section class="settings scroll">
     <div class="cols">
       <section class="panel">
-        <h2>{{ tr("Studying", "Учёба") }}</h2>
+        <h2>Studying</h2>
         <dl>
           <div class="r">
-            <dt><label for="newper">{{ tr("New formulas per day", "Новых формул в день") }}</label></dt>
+            <dt><label for="newper">New formulas per day</label></dt>
             <dd>
-              <button type="button" class="chip" :class="{ on: all }" :aria-pressed="all" @click="save({ newPerDay: 999 })">{{ tr("All of them", "Все") }}</button>
-              <span class="dim">{{ tr("or", "или") }}</span>
+              <button type="button" class="chip" :class="{ on: all }" :aria-pressed="all" @click="save({ newPerDay: 999 })">All of them</button>
+              <span class="dim">or</span>
               <input id="newper" class="field numf" type="number" min="0" :max="snap!.today.totalCards" :value="all ? '' : s.newPerDay" placeholder="15" @change="setNew" />
             </dd>
           </div>
           <div class="r">
-            <dt>{{ tr("Order", "Порядок") }}</dt>
-            <dd role="radiogroup" :aria-label="tr('Order', 'Порядок')">
-              <button type="button" role="radio" class="chip" :class="{ on: s.order === 'shuffled' }" :aria-checked="s.order === 'shuffled'" @click="save({ order: 'shuffled' })">{{ tr("Shuffled", "Случайный") }}</button>
-              <button type="button" role="radio" class="chip" :class="{ on: s.order === 'topic' }" :aria-checked="s.order === 'topic'" @click="save({ order: 'topic' })">{{ tr("By topic", "По темам") }}</button>
+            <dt>Order</dt>
+            <dd role="radiogroup" aria-label="Order">
+              <button type="button" role="radio" class="chip" :class="{ on: s.order === 'shuffled' }" :aria-checked="s.order === 'shuffled'" @click="save({ order: 'shuffled' })">Shuffled</button>
+              <button type="button" role="radio" class="chip" :class="{ on: s.order === 'topic' }" :aria-checked="s.order === 'topic'" @click="save({ order: 'topic' })">By topic</button>
             </dd>
           </div>
           <div class="r">
-            <dt>{{ tr("Suggested repeat", "Предлагать повтор") }}</dt>
-            <dd role="radiogroup" :aria-label="tr('Suggested repeat', 'Предлагать повтор')">
-              <button type="button" role="radio" class="chip" :class="{ on: s.suggest === 'steps' }" :aria-checked="s.suggest === 'steps'" @click="save({ suggest: 'steps' })">{{ tr("Smart steps", "Умные шаги") }}</button>
-              <button type="button" role="radio" class="chip" :class="{ on: s.suggest === 'fixed' }" :aria-checked="s.suggest === 'fixed'" @click="save({ suggest: 'fixed' })">{{ tr("Always the same", "Всегда одинаково") }}</button>
+            <dt>Suggested repeat</dt>
+            <dd role="radiogroup" aria-label="Suggested repeat">
+              <button type="button" role="radio" class="chip" :class="{ on: s.suggest === 'steps' }" :aria-checked="s.suggest === 'steps'" @click="save({ suggest: 'steps' })">Smart steps</button>
+              <button type="button" role="radio" class="chip" :class="{ on: s.suggest === 'fixed' }" :aria-checked="s.suggest === 'fixed'" @click="save({ suggest: 'fixed' })">Always the same</button>
               <span v-if="s.suggest === 'fixed'" class="fixed">
                 <input class="field numf" type="number" min="1" aria-label="Interval" :value="fixedValue" @change="setFixed(Number(($event.target as HTMLInputElement).value), fixedUnit)" />
                 <select class="field" aria-label="Unit" :value="fixedUnit" @change="setFixed(fixedValue, ($event.target as HTMLSelectElement).value)">
-                  <option value="minutes">{{ tr("minutes", "минут") }}</option>
-                  <option value="hours">{{ tr("hours", "часов") }}</option>
-                  <option value="days">{{ tr("days", "дней") }}</option>
+                  <option value="minutes">minutes</option>
+                  <option value="hours">hours</option>
+                  <option value="days">days</option>
                 </select>
               </span>
             </dd>
           </div>
-          <div class="r">
-            <dt>{{ tr("Language", "Язык") }} <span class="faint small">{{ tr("Formulas and topics stay in English.", "Формулы и темы остаются на английском.") }}</span></dt>
-            <dd role="radiogroup" :aria-label="tr('Language', 'Язык')">
-              <button type="button" role="radio" class="chip" :class="{ on: lang === 'en' }" :aria-checked="lang === 'en'" @click="save({ lang: 'en' })">English</button>
-              <button type="button" role="radio" class="chip" :class="{ on: lang === 'ru' }" :aria-checked="lang === 'ru'" @click="save({ lang: 'ru' })">Русский</button>
-            </dd>
-          </div>
-          <div class="r"><dt>{{ tr("Ask in reverse sometimes", "Иногда спрашивать наоборот") }}</dt><dd><Toggle v-model="reverse" :label="tr('Ask in reverse sometimes', 'Иногда спрашивать наоборот')" /></dd></div>
-          <div class="r"><dt>{{ tr("Include less common formulas", "Включать редкие формулы") }}</dt><dd><Toggle v-model="lessCommon" :label="tr('Include less common formulas', 'Включать редкие формулы')" /></dd></div>
-          <div class="r"><dt>{{ tr("Skip formulas on the SAT reference sheet", "Пропускать формулы из справочного листа SAT") }}</dt><dd><Toggle v-model="skipSheet" :label="tr('Skip formulas on the SAT reference sheet', 'Пропускать формулы из справочного листа SAT')" /></dd></div>
+          <div class="r"><dt>Ask in reverse sometimes</dt><dd><Toggle v-model="reverse" label="Ask in reverse sometimes" /></dd></div>
+          <div class="r"><dt>Include less common formulas</dt><dd><Toggle v-model="lessCommon" label="Include less common formulas" /></dd></div>
+          <div class="r"><dt>Skip formulas on the SAT reference sheet</dt><dd><Toggle v-model="skipSheet" label="Skip formulas on the SAT reference sheet" /></dd></div>
         </dl>
       </section>
 
@@ -108,23 +100,23 @@ async function erase() {
         <section class="panel"><ReminderControls /></section>
 
         <section class="panel">
-          <h2>{{ tr("This Mac", "Этот Mac") }}</h2>
+          <h2>This Mac</h2>
           <dl>
-            <div class="r"><dt>{{ tr("Open Formulix at login", "Запускать Formulix при входе") }}</dt><dd><Toggle v-model="atLogin" :label="tr('Open Formulix at login', 'Запускать Formulix при входе')" /></dd></div>
+            <div class="r"><dt>Open Formulix at login</dt><dd><Toggle v-model="atLogin" label="Open Formulix at login" /></dd></div>
             <div class="r">
-              <dt>{{ tr("Progress is saved in", "Прогресс хранится в") }} <span class="dim">{{ sys.dataDir }}</span></dt>
-              <dd><button class="btn quiet sm" type="button" @click="api.OpenDataFolder()">{{ tr("Show folder", "Показать папку") }}</button></dd>
+              <dt>Progress is saved in <span class="dim">{{ sys.dataDir }}</span></dt>
+              <dd><button class="btn quiet sm" type="button" @click="api.OpenDataFolder()">Show folder</button></dd>
             </div>
             <div class="r">
-              <dt>{{ tr("Every answer and schedule", "Все ответы и расписание") }}</dt>
-              <dd><button v-if="!erasing" class="link danger" type="button" @click="erasing = true">{{ tr("Erase all progress", "Стереть прогресс") }}</button></dd>
+              <dt>Every answer and schedule</dt>
+              <dd><button v-if="!erasing" class="link danger" type="button" @click="erasing = true">Erase all progress</button></dd>
             </div>
             <div v-if="erasing" class="erase">
-              <p>{{ tr("Every answer and schedule will be deleted. Settings stay. Type ERASE to confirm.", "Все ответы и расписание будут удалены, настройки останутся. Напиши ERASE для подтверждения.") }}</p>
+              <p>Every answer and schedule will be deleted. Settings stay. Type ERASE to confirm.</p>
               <div class="eraserow">
                 <input v-model="phrase" class="field" aria-label="Type ERASE" autocomplete="off" @keydown.enter.prevent="erase" />
-                <button class="btn danger sm" type="button" :disabled="phrase.trim() !== 'ERASE'" @click="erase">{{ tr("Erase all progress", "Стереть прогресс") }}</button>
-                <button class="link" type="button" @click="erasing = false; phrase = ''">{{ tr("Cancel", "Отмена") }}</button>
+                <button class="btn danger sm" type="button" :disabled="phrase.trim() !== 'ERASE'" @click="erase">Erase all progress</button>
+                <button class="link" type="button" @click="erasing = false; phrase = ''">Cancel</button>
               </div>
               <p v-if="eraseError" class="err">{{ eraseError }}</p>
             </div>

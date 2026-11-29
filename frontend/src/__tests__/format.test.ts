@@ -64,28 +64,3 @@ describe("reminder text", () => {
     expect(clockTime(now, now)).toBe("13:00");
   });
 });
-
-describe("russian", () => {
-  it("writes durations and counts in Russian", () => {
-    const d = 86_400_000;
-    expect(formatDuration(48_000, "ru")).toBe("48 с");
-    expect(formatDuration(12 * 60_000, "ru")).toBe("12 мин");
-    expect(formatDuration(d, "ru")).toBe("1 день");
-    expect(formatDuration(3 * d, "ru")).toBe("3 дня");
-    expect(formatDuration(5 * d, "ru")).toBe("5 дней");
-    expect(formatDuration(21 * d, "ru")).toBe("3 недели");
-    expect(formatDuration(30 * d, "ru")).toBe("1 месяц");
-    expect(formulasDue(1, "ru")).toBe("Пора повторить 1 формулу.");
-    expect(formulasDue(22, "ru")).toBe("Пора повторить 22 формулы.");
-    expect(formulasDue(15, "ru")).toBe("Пора повторить 15 формул.");
-    expect(dueText(0, 1, "ru")).toBe("новая");
-    expect(dueText(1 + 3 * d, 1, "ru")).toBe("через 3 дня");
-  });
-
-  it("says what the reminders will do in Russian", () => {
-    const now = new Date(2026, 10, 28, 13, 0).getTime();
-    expect(reminderText({ status: "scheduled", nextAt: new Date(2026, 10, 28, 14, 5).getTime(), snoozedUntil: 0 }, now, "ru")).toBe("Следующее напоминание в 14:05.");
-    expect(reminderText({ status: "scheduled", nextAt: new Date(2026, 10, 29, 9, 0).getTime(), snoozedUntil: 0 }, now, "ru")).toBe("Следующее напоминание: завтра в 09:00.");
-    expect(reminderText({ status: "off", nextAt: 0, snoozedUntil: 0 }, now, "ru")).toBe("Напоминания выключены.");
-  });
-});

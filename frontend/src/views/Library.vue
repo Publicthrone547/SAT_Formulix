@@ -4,12 +4,11 @@
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { api, errMsg, type Chip, type LibraryItem } from "../api";
 import { error, focusCard, run, snap } from "../store";
-import { dueText, otherMinutes } from "../format";
+import { dueText, otherMinutes, pl } from "../format";
 import { useNow } from "../clock";
 import { cellClass, cells, cellWords } from "../board";
 import Rich from "../components/Rich.vue";
 import RepeatBar from "../components/RepeatBar.vue";
-import { lang, pl, tr } from "../i18n";
 
 const items = shallowRef<LibraryItem[]>([]);
 const search = ref("");
@@ -55,10 +54,10 @@ const chips: Chip[] = [
 ];
 
 const filters = computed(() => [
-  { id: "all" as const, label: tr("All", "Все") },
-  { id: "due" as const, label: tr("Due", "Пора") },
-  { id: "trouble" as const, label: tr("Needs work", "Трудные") },
-  { id: "aside" as const, label: tr("Set aside", "Отложенные") },
+  { id: "all" as const, label: "All" },
+  { id: "due" as const, label: "Due" },
+  { id: "trouble" as const, label: "Needs work" },
+  { id: "aside" as const, label: "Set aside" },
 ]);
 
 const byId = computed(() => new Map(cells.value.map((c) => [c.id, c])));
@@ -110,8 +109,8 @@ watch([search, filter], () => (open.value = ""));
 <template>
   <section class="lib">
     <div class="tools">
-      <input v-model="search" class="field search" type="search" :placeholder="tr('Search formulas', 'Поиск формул')" :aria-label="tr('Search formulas', 'Поиск формул')" />
-      <div class="chips" role="radiogroup" :aria-label="tr('Show', 'Показать')">
+      <input v-model="search" class="field search" type="search" placeholder="Search formulas" aria-label="Search formulas" />
+      <div class="chips" role="radiogroup" aria-label="Show">
         <button
           v-for="f in filters"
           :key="f.id"
@@ -125,14 +124,14 @@ watch([search, filter], () => (open.value = ""));
           {{ f.label }}
         </button>
       </div>
-      <span class="faint small num count">{{ shown }} {{ pl(shown, "formula", "formulas", "формула", "формулы", "формул") }}</span>
+      <span class="faint small num count">{{ shown }} {{ pl(shown, "formula", "formulas") }}</span>
     </div>
 
     <div ref="list" class="list scroll">
-      <p v-if="!groups.length" class="dim empty">{{ tr("No formulas match. Clear the search or choose All.", "Ничего не найдено. Очисти поиск или выбери «Все».") }}</p>
+      <p v-if="!groups.length" class="dim empty">No formulas match. Clear the search or choose All.</p>
 
       <section v-for="g in groups" :key="g.id" class="group">
-        <h2 class="gname">{{ g.name }} <span class="faint num">{{ g.lit }}/{{ g.total }} {{ tr("lit", "горят") }}</span></h2>
+        <h2 class="gname">{{ g.name }} <span class="faint num">{{ g.lit }}/{{ g.total }} lit</span></h2>
         <ul class="rows">
           <li v-for="it in g.items" :key="it.id" :data-id="it.id" :class="{ isopen: open === it.id }">
             <button class="row" type="button" :aria-expanded="open === it.id" @click="toggle(it.id)">
@@ -140,17 +139,17 @@ watch([search, filter], () => (open.value = ""));
                 <span class="cell" :class="cellClass(light(it))" :title="cellWords(light(it))" />
                 <span class="title">{{ it.title }}</span>
                 <Rich class="ans" :html="it.a" />
-                <span class="meta">{{ it.tier === "A" ? tr("Very common", "Часто") : tr("Less common", "Реже") }}</span>
+                <span class="meta">{{ it.tier === "A" ? "Very common" : "Less common" }}</span>
                 <span class="meta when num" :class="{ due: it.dueAt > 0 && it.dueAt <= now && it.status !== 'aside' }">
-                  {{ it.status === "aside" ? tr("set aside", "отложена") : dueText(it.dueAt, now, lang) }}
+                  {{ it.status === "aside" ? "set aside" : dueText(it.dueAt, now) }}
                 </span>
               </template>
               <template v-else>
-                <span class="notemark">{{ tr("Note", "Заметка") }}</span>
+                <span class="notemark">Note</span>
                 <span class="title">{{ it.title }}</span>
                 <span />
                 <span />
-                <span class="meta when">{{ it.read ? tr("read", "прочитана") : tr("not read yet", "не прочитана") }}</span>
+                <span class="meta when">{{ it.read ? "read" : "not read yet" }}</span>
               </template>
             </button>
 
@@ -159,20 +158,20 @@ watch([search, filter], () => (open.value = ""));
                 <Rich tag="p" class="dq" :html="it.q" />
                 <Rich tag="p" class="da" :html="it.a" />
                 <Rich v-if="it.why" tag="p" class="dw" :html="it.why" />
-                <p class="dim small">{{ cellWords(light(it)) }}<template v-if="it.sheet">{{ tr(", on the reference sheet", ", есть в справочном листе") }}</template></p>
+                <p class="dim small">{{ cellWords(light(it)) }}<template v-if="it.sheet">, on the reference sheet</template></p>
                 <RepeatBar
                   v-model:value="otherValue"
                   v-model:unit="otherUnit"
-                  :label="tr('Repeat in', 'Повторить через')"
+                  label="Repeat in"
                   :chips="chips"
                   :selected="chipSel"
                   @select="(i) => choose(it.id, i)"
                   @submit="submitOther(it.id)"
                 />
                 <div class="acts">
-                  <button v-if="it.status === 'aside'" class="btn quiet sm" type="button" @click="after(api.SetAside(it.id, false))">{{ tr("Bring back", "Вернуть") }}</button>
-                  <button v-else class="btn quiet sm" type="button" @click="after(api.SetAside(it.id, true))">{{ tr("Set aside", "Отложить") }}</button>
-                  <button v-if="it.status !== 'new' || it.dueAt" class="link danger small" type="button" @click="after(api.ResetCard(it.id))">{{ tr("Start over", "Начать заново") }}</button>
+                  <button v-if="it.status === 'aside'" class="btn quiet sm" type="button" @click="after(api.SetAside(it.id, false))">Bring back</button>
+                  <button v-else class="btn quiet sm" type="button" @click="after(api.SetAside(it.id, true))">Set aside</button>
+                  <button v-if="it.status !== 'new' || it.dueAt" class="link danger small" type="button" @click="after(api.ResetCard(it.id))">Start over</button>
                 </div>
               </template>
               <Rich v-else tag="p" class="dw" :html="it.a" />

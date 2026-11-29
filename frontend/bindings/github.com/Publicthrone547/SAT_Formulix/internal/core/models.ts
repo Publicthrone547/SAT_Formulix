@@ -255,11 +255,6 @@ export interface Settings {
     "remindUntil": number;
     "remindEveryMin": number;
     "launchAtLogin": boolean;
-
-    /**
-     * "en" | "ru": the interface; formulas and topics stay in English
-     */
-    "lang": string;
 }
 
 /**

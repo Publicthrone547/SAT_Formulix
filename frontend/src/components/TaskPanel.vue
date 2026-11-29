@@ -4,7 +4,6 @@
 // into the schedule. The text is the bank's, in English.
 import { computed, ref, watch } from "vue";
 import { api, type Task } from "../api";
-import { tr } from "../i18n";
 import { marks, places } from "../taskstate";
 import { matches, readNumber, shownAnswer } from "../taskcheck";
 import Rich from "./Rich.vue";
@@ -41,7 +40,7 @@ watch(
 const task = computed(() => tasks.value[at.value] ?? null);
 const mark = computed(() => (task.value ? marks.get(task.value.id) : undefined));
 const choices = computed(() => task.value?.choices ?? []);
-const answerText = computed(() => (task.value?.answers ?? []).map(shownAnswer).join(tr(" or ", " или ")));
+const answerText = computed(() => (task.value?.answers ?? []).map(shownAnswer).join(" or "));
 
 watch(task, () => {
   typed.value = mark.value?.typed ?? "";
@@ -66,7 +65,7 @@ function checkTyped() {
   const t = task.value;
   if (!t || mark.value) return;
   if (readNumber(typed.value) === null) {
-    hint.value = tr("Type a number, such as 12, 0.75 or 3/4.", "Введи число: 12, 0.75 или 3/4.");
+    hint.value = "Type a number, such as 12, 0.75 or 3/4.";
     return;
   }
   marks.set(t.id, { picked: "", typed: typed.value, right: matches(typed.value, t.answers ?? []) });
@@ -91,26 +90,26 @@ function stateOf(id: string): string {
 </script>
 
 <template>
-  <aside class="panel-tasks" :aria-label="tr('Tasks with this formula', 'Задачи с этой формулой')">
+  <aside class="panel-tasks" aria-label="Tasks with this formula">
     <header>
-      <strong>{{ tr("Tasks", "Задачи") }}</strong>
+      <strong>Tasks</strong>
       <span class="grow" />
       <template v-if="tasks.length">
-        <button class="ic" type="button" :disabled="at === 0" :aria-label="tr('Previous task', 'Предыдущая задача')" @click="go(-1)">
+        <button class="ic" type="button" :disabled="at === 0" aria-label="Previous task" @click="go(-1)">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" /></svg>
         </button>
         <span class="num pos">{{ at + 1 }} / {{ tasks.length }}</span>
-        <button class="ic" type="button" :disabled="at === tasks.length - 1" :aria-label="tr('Next task', 'Следующая задача')" @click="go(1)">
+        <button class="ic" type="button" :disabled="at === tasks.length - 1" aria-label="Next task" @click="go(1)">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" /></svg>
         </button>
       </template>
-      <button class="ic shut" type="button" :aria-label="tr('Close', 'Закрыть')" :title="tr('Close (T)', 'Закрыть (T)')" @click="$emit('close')">
+      <button class="ic shut" type="button" aria-label="Close" title="Close (T)" @click="$emit('close')">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
       </button>
     </header>
 
     <div ref="scroller" class="in scroll">
-      <p v-if="!loading && !task" class="dim">{{ tr("There are no tasks for this formula.", "Для этой формулы задач нет.") }}</p>
+      <p v-if="!loading && !task" class="dim">There are no tasks for this formula.</p>
       <div v-else-if="task" :key="task.id">
         <Rich tag="div" class="text" :html="task.html" />
 
@@ -130,21 +129,21 @@ function stateOf(id: string): string {
             :disabled="!!mark"
             autocomplete="off"
             spellcheck="false"
-            :placeholder="tr('Your answer', 'Твой ответ')"
-            :aria-label="tr('Your answer', 'Твой ответ')"
+            placeholder="Your answer"
+            aria-label="Your answer"
           />
-          <button class="btn quiet sm" type="submit" :disabled="!!mark">{{ tr("Check", "Проверить") }}</button>
+          <button class="btn quiet sm" type="submit" :disabled="!!mark">Check</button>
         </form>
         <p v-if="hint && !mark" class="no">{{ hint }}</p>
 
         <p class="result" aria-live="polite">
           <template v-if="mark">
-            <strong v-if="mark.right" class="ok">{{ tr("Correct.", "Верно.") }}</strong>
-            <strong v-else-if="mark.right === false" class="no">{{ tr("Not quite.", "Не совсем.") }}</strong>
-            <span v-if="!mark.right">{{ tr("Answer:", "Ответ:") }} <b>{{ choices.length ? task.right : answerText }}</b></span>
-            <button class="link" type="button" @click="again">{{ tr("Try again", "Ещё раз") }}</button>
+            <strong v-if="mark.right" class="ok">Correct.</strong>
+            <strong v-else-if="mark.right === false" class="no">Not quite.</strong>
+            <span v-if="!mark.right">Answer: <b>{{ choices.length ? task.right : answerText }}</b></span>
+            <button class="link" type="button" @click="again">Try again</button>
           </template>
-          <button v-else class="link" type="button" @click="show">{{ tr("Show the answer", "Показать ответ") }}</button>
+          <button v-else class="link" type="button" @click="show">Show the answer</button>
         </p>
         <p class="faint src">{{ task.source }}</p>
       </div>

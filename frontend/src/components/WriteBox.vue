@@ -9,7 +9,6 @@ import { check, parse, toTex } from "../../scripts/expr.mjs";
 import { api, type Feedback, type ItemView } from "../api";
 import { run } from "../store";
 import Rich from "./Rich.vue";
-import { tr } from "../i18n";
 
 const props = defineProps<{ item: ItemView; fb: Feedback | null }>();
 
@@ -24,7 +23,7 @@ const usesHtml = computed(() => vars.value.map((v) => tex(v === "θ" ? "\\theta"
 const usesLine = computed(() => {
   const h = usesHtml.value;
   const list = h.length === 1 ? h[0] : `${h.slice(0, -1).join(", ")} and ${h[h.length - 1]}`;
-  return `${tr("Use", "Используй")} ${list.replace(/ and /, tr(" and ", " и "))}.`;
+  return `Use ${list}.`;
 });
 
 const preview = computed(() => {
@@ -63,35 +62,17 @@ async function submit() {
   if (busy.value || props.fb) return;
   const t = text.value.trim();
   if (!t) {
-    hint.value = tr("Write the formula, or press I don't know.", "Напиши формулу или нажми «Не знаю».");
+    hint.value = "Write the formula, or press I don't know.";
     return;
   }
   const res = check(t, props.item.expect);
   if (!res.ok && res.reason !== "value") {
-    hint.value = tr(res.message, ruMessage(res.message));
+    hint.value = res.message;
     return;
   }
   busy.value = true;
   await run(api.AnswerWritten(t, res.ok));
   busy.value = false;
-}
-
-/** The checker's messages in Russian. */
-function ruMessage(m: string): string {
-  const extra = /^There is no (.+) in this formula\.$/.exec(m);
-  if (extra) return `В этой формуле нет ${extra[1].replace(/, /g, ", ")}.`;
-  const bad = /^I cannot read "(.+)"\.$/.exec(m);
-  if (bad) return `Не могу прочитать «${bad[1]}».`;
-  return (
-    {
-      "The formula ends too early.": "Формула обрывается.",
-      "A bracket is not closed.": "Скобка не закрыта.",
-      "There is a closing bracket too many.": "Лишняя закрывающая скобка.",
-      "Part of the formula is left over.": "Часть формулы лишняя.",
-      "Write a formula first.": "Сначала напиши формулу.",
-      "This card cannot be checked.": "Эту карточку нельзя проверить.",
-    }[m] ?? "Не могу прочитать формулу."
-  );
 }
 
 async function giveUp() {
@@ -113,30 +94,30 @@ async function giveUp() {
         spellcheck="false"
         autocomplete="off"
         autocapitalize="off"
-        :placeholder="tr('Type the formula', 'Напиши формулу')"
-        :aria-label="tr('Your formula', 'Твоя формула')"
+        placeholder="Type the formula"
+        aria-label="Your formula"
         @keydown.enter.prevent="submit"
       />
-      <button v-if="!fb" class="btn" type="button" :disabled="busy" @click="submit">{{ tr("Check", "Проверить") }} <span class="kbd">↵</span></button>
+      <button v-if="!fb" class="btn" type="button" :disabled="busy" @click="submit">Check <span class="kbd">↵</span></button>
     </div>
 
     <p class="uses">
       <Rich v-if="vars.length" class="v" :html="usesLine" />
-      <span v-else>{{ tr("The answer is a number.", "Ответ — число.") }}</span>
-      <span v-if="vars.includes('θ')" class="theta">{{ tr("Type θ as", "θ пиши словом") }} <code>theta</code></span>
-      <span class="faint">{{ tr("Type it like 1/2bh, sqrt(a^2+b^2) or 2pir. π, θ, √ and ² work too.", "Пиши так: 1/2bh, sqrt(a^2+b^2) или 2pir. Можно π, θ, √ и ².") }}</span>
+      <span v-else>The answer is a number.</span>
+      <span v-if="vars.includes('θ')" class="theta">Type θ as <code>theta</code></span>
+      <span class="faint">Type it like 1/2bh, sqrt(a^2+b^2) or 2pir. π, θ, √ and ² work too.</span>
     </p>
 
     <div class="preview" aria-live="polite">
       <Rich v-if="preview" class="tex" :html="preview" />
-      <span v-else-if="!fb" class="faint">{{ tr("Your formula appears here as you type.", "Здесь появится формула, пока ты пишешь.") }}</span>
-      <span v-else class="faint">{{ tr("No answer.", "Нет ответа.") }}</span>
+      <span v-else-if="!fb" class="faint">Your formula appears here as you type.</span>
+      <span v-else class="faint">No answer.</span>
     </div>
     <p v-if="hint" class="hint">{{ hint }}</p>
-    <button v-if="!fb" class="link idk" type="button" @click="giveUp">{{ tr("I don't know, show it", "Не знаю, покажи") }}</button>
+    <button v-if="!fb" class="link idk" type="button" @click="giveUp">I don't know, show it</button>
 
     <div v-if="fb" class="answer">
-      <span class="lbl">{{ tr("The formula", "Формула") }}</span>
+      <span class="lbl">The formula</span>
       <Rich class="tex" :html="fb.answer" />
     </div>
   </div>

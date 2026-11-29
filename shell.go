@@ -259,16 +259,9 @@ func (s *Shell) resume() core.Snapshot {
 // does not count as a reminder.
 func (s *Shell) testReminder() {
 	snap := s.Snapshot()
-	ru := snap.Settings.Lang == "ru"
-	title, body := core.DueTitleIn(snap.Today.Due, snap.Settings.Lang), "This is how a reminder looks."
-	if ru {
-		body = "Так выглядит напоминание."
-	}
+	title, body := core.DueTitle(snap.Today.Due), "This is how a reminder looks."
 	if snap.Today.Due == 0 {
 		title, body = "Formulix reminders work", "You will get one like this when formulas are due."
-		if ru {
-			title, body = "Напоминания Formulix работают", "Такое придёт, когда пора повторять формулы."
-		}
 	}
 	log.Printf("test reminder")
 	s.sendReminder(core.Action{Kind: "remind", Title: title, Body: body})
