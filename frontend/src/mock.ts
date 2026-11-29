@@ -10,6 +10,7 @@ import deckData from "../../internal/deck/deck.json";
 import type {
   Chip, EndView, LibraryItem, SessionView, Settings, Snapshot, TopicView,
 } from "../bindings/github.com/Publicthrone547/SAT_Formulix/internal/core/models.js";
+import type { Task } from "../bindings/github.com/Publicthrone547/SAT_Formulix/internal/tasks/models.js";
 
 type Card = {
   id: string; topic: string; tier: string; title: string; sheet: boolean; fam: string; fig: string;
@@ -28,11 +29,26 @@ export const bus = {
   },
 };
 
+// The practice tasks: the owner's tasks.json when the dev server can read it
+// (vite.config.ts), else two made-up ones.
+type Book = { tasks: Record<string, Task>; cards: Record<string, string[]> };
+const book: Book = await fetch("/mock-tasks.json")
+  .then((r) => (r.ok ? (r.json() as Promise<Book>) : Promise.reject(new Error())))
+  .catch(() => ({
+    tasks: {
+      s1: { id: "s1", source: "Sample", html: "<p>A cone has a radius of 3 and a height of 4. What is its volume?</p>", choices: ["4π", "12π", "36π", "48π"].map((x, i) => ({ id: "ABCD"[i], html: `<p>${x}</p>` })), right: "B", answers: [] },
+      s2: { id: "s2", source: "Sample", html: "<p>A cone has a height of 10 and a volume of 30π. What is its radius?</p>", choices: [], right: "", answers: ["3"] },
+    },
+    cards: Object.fromEntries(deck.cards.map((x) => [x.id, ["s1", "s2"]])),
+  }));
+
 const MIN = 60_000;
 const STEPS = [1, 10, 1440, 4320, 10080, 43200];
 type CS = { step: number; dueAt: number; intervalMin: number; seen: number; right: number; wrong: number; aside: boolean };
 type Item = { kind: "card" | "note"; id: string };
 type Q = { options: string[]; right: number; reverse: boolean };
+type Slot = { item: Item; q: Q | null; chosen: number; written: string; has: boolean; correct: boolean; done: boolean; minutes: number; shown: number };
+const slot = (item: Item): Slot => ({ item, q: null, chosen: -1, written: "", has: false, correct: false, done: false, minutes: 0, shown: 0 });
 
 const st = {
   cards: new Map<string, CS>(),
@@ -46,9 +62,8 @@ const st = {
     remindEveryMin: 60, launchAtLogin: false, lang: new URLSearchParams(location.search).get("lang") === "ru" ? "ru" : "en",
   } as Settings,
   session: null as null | {
-    scope: string; name: string; kind: string; written: string; has: boolean; correct: boolean;
-    queue: Item[]; current: Item | null; q: Q | null; chosen: number;
-    results: string[]; answered: number; right: number; missed: string[]; shown: number; ended: boolean;
+    scope: string; name: string; kind: string;
+    slots: Slot[]; at: number; answered: number; right: number; missed: string[]; shown: number;
     undo: null | { snapshot: string; cards: string };
   },
 };
@@ -98,21 +113,28 @@ function makeQuestion(c: Card): Q {
 }
 let forceReverse = false;
 
-function advance() {
+const cur = () => st.session!.slots[st.session!.at] as Slot | undefined;
+function open(): number[] {
   const s = st.session!;
-  s.current = null;
-  s.q = null;
-  s.chosen = -1;
-  s.written = "";
-  s.has = false;
-  s.correct = false;
-  if (!s.queue.length) {
-    s.ended = true;
-    return;
-  }
-  s.current = s.queue.shift()!;
-  s.shown++;
-  if (s.current.kind === "card" && s.kind !== "write") s.q = makeQuestion(cardById.get(s.current.id)!);
+  const all = s.slots.map((x, i) => (x.done ? -1 : i)).filter((i) => i >= 0);
+  return [...all.filter((i) => i > s.at), ...all.filter((i) => i < s.at)];
+}
+function show(i: number) {
+  const s = st.session!;
+  s.at = i;
+  const x = cur();
+  if (!x || x.shown) return;
+  x.shown = ++s.shown;
+  if (x.item.kind === "card" && s.kind !== "write") x.q = makeQuestion(cardById.get(x.item.id)!);
+}
+function advance() {
+  show(open()[0] ?? st.session!.slots.length);
+}
+function ahead(): number {
+  const s = st.session!;
+  if (s.at + 1 < s.slots.length) return s.at + 1;
+  if (s.at >= s.slots.length) return -1;
+  return open()[0] ?? (s.slots.every((x) => x.done) ? s.slots.length : -1);
 }
 
 function chips(kind: string): Chip[] {
@@ -129,12 +151,14 @@ function chips(kind: string): Chip[] {
 function sessionView(): SessionView | null {
   const s = st.session;
   if (!s) return null;
-  const rail = [...s.results, ...(s.current ? ["current"] : []), ...s.queue.map(() => "ahead")];
+  const rail = s.slots.map((x, i) => (i === s.at ? "current" : !x.done ? "ahead" : x.item.kind === "note" ? "read" : x.correct ? "right" : "wrong"));
+  const x = cur();
   const v: SessionView = {
-    topicName: s.name, kind: s.kind, index: s.results.length + 1, total: rail.length, rail, item: null, feedback: null,
+    topicName: s.name, kind: s.kind, index: Math.min(s.at + 1, s.slots.length), total: s.slots.length, rail, item: null, feedback: null,
     chips: [], suggested: -1, canUndo: !!s.undo, ended: null,
+    review: !!x?.done, minutes: x?.done ? x.minutes : 0, canBack: s.at > 0, canForward: ahead() >= 0, finished: s.slots.every((y) => y.done),
   };
-  if (s.ended || !s.current) {
+  if (!x) {
     const scheduled = [...st.cards.values()].filter((c) => c.dueAt > 0).map((c) => c.dueAt);
     const end: EndView = {
       answered: s.answered, right: s.right,
@@ -142,13 +166,13 @@ function sessionView(): SessionView | null {
       nextDueAt: scheduled.length ? Math.min(...scheduled) : 0, moreNew: 15, canAhead: scheduled.length > 0,
     };
     v.ended = end;
-    v.index = s.results.length;
     return v;
   }
-  const it = s.current;
+  const it = x.item;
+  const taskCount = book.cards[it.id]?.length ?? 0;
   if (it.kind === "note") {
     const n = noteById.get(it.id)!;
-    v.item = { kind: "note", id: n.id, topic: n.topic, topicName: deck.topics.find((t) => t.id === n.topic)!.name, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false, write: false, vars: [], expect: "" };
+    v.item = { kind: "note", id: n.id, topic: n.topic, topicName: deck.topics.find((t) => t.id === n.topic)!.name, key: `${n.id}#${s.shown}`, reverse: false, stem: n.titleHtml, formula: "", body: n.body, fig: "", options: [], sheet: false, write: false, vars: [], expect: "", tasks: 0 };
     v.chips = chips("note");
     v.suggested = 1;
     return v;
@@ -164,29 +188,27 @@ function sessionView(): SessionView | null {
     v.item = {
       kind: "card", id: c.id, topic: c.topic, topicName: deck.topics.find((t) => t.id === c.topic)!.name,
       key: `${c.id}#${s.shown}`, reverse: false, stem: c.q, formula: "", body: "", fig: c.fig, options: [],
-      sheet: c.sheet, write: true, vars: c.vars, expect: c.write,
+      sheet: c.sheet, write: true, vars: c.vars, expect: c.write, tasks: taskCount,
     };
-    if (s.has) {
-      v.feedback = { chosen: -1, right: -1, correct: s.correct, why: c.why, written: s.written, answer: c.a };
-      suggest(s.correct);
+    if (x.has) {
+      v.feedback = { chosen: -1, right: -1, correct: x.correct, why: c.why, written: x.written, answer: c.a };
+      suggest(x.correct);
     }
+    if (x.done) v.chips = [];
     return v;
   }
-  const q = s.q!;
+  const q = x.q!;
   v.item = {
     kind: "card", id: c.id, topic: c.topic, topicName: deck.topics.find((t) => t.id === c.topic)!.name,
     key: `${c.id}#${s.shown}`, reverse: q.reverse,
     stem: q.reverse ? "What does this formula give?" : c.q, formula: q.reverse ? c.a : "", body: "",
-    fig: q.reverse ? "" : c.fig, options: q.options, sheet: c.sheet, write: false, vars: [], expect: "",
+    fig: q.reverse ? "" : c.fig, options: q.options, sheet: c.sheet, write: false, vars: [], expect: "", tasks: taskCount,
   };
-  v.chips = chips("card");
-  if (s.chosen >= 0) {
-    const correct = s.chosen === q.right;
-    v.feedback = { chosen: s.chosen, right: q.right, correct, why: c.why, written: "", answer: c.a };
-    const cs = st.cards.get(c.id);
-    const m = !correct ? 1 : !cs || cs.seen === 0 ? 10 : STEPS[Math.min(cs.step + 1, 5)];
-    v.suggested = v.chips.findIndex((x) => x.minutes === m);
+  if (x.has) {
+    v.feedback = { chosen: x.chosen, right: q.right, correct: x.correct, why: c.why, written: "", answer: c.a };
+    suggest(x.correct);
   }
+  if (x.done) v.chips = [];
   return v;
 }
 
@@ -275,29 +297,39 @@ export const service = {
     if (!queue.length) return Promise.reject(new Error("nothing to study right now"));
     st.session = {
       scope, name: scope ? deck.topics.find((t) => t.id === scope)!.name : mode === "all" ? "Every formula" : "All topics",
-      kind, written: "", has: false, correct: false, queue, current: null, q: null,
-      chosen: -1, results: [], answered: 0, right: 0, missed: [], shown: 0, ended: false, undo: null,
+      kind, slots: queue.map(slot), at: 0, answered: 0, right: 0, missed: [], shown: 0, undo: null,
     };
-    advance();
+    show(0);
     return ok(snapshot());
   },
   Answer(option: number) {
-    const s = st.session;
-    if (s?.q && !s.has) Object.assign(s, { chosen: option, has: true, correct: option === s.q.right });
+    const x = cur();
+    if (x?.q && !x.has) Object.assign(x, { chosen: option, has: true, correct: option === x.q.right });
     return ok(snapshot());
   },
   AnswerWritten(text: string, correct: boolean) {
-    const s = st.session;
-    if (s && s.kind === "write" && !s.has) Object.assign(s, { written: text, has: true, correct });
+    const x = cur();
+    if (x && st.session!.kind === "write" && !x.has) Object.assign(x, { written: text, has: true, correct });
     return ok(snapshot());
   },
+  Move(delta: number) {
+    const to = delta < 0 ? st.session!.at - 1 : ahead();
+    if (to >= 0) show(to);
+    return ok(snapshot());
+  },
+  Tasks: (id: string) => ok((book.cards[id] ?? []).map((k) => book.tasks[k])),
   Confirm(minutes: number) {
     const s = st.session!;
-    const it = s.current!;
+    const x = cur()!;
+    const it = x.item;
     const { undo: _u, ...rest } = s;
-    s.undo = { snapshot: JSON.stringify({ ...rest, chosen: -1, has: false, written: "", correct: false }), cards: JSON.stringify([...st.cards]) };
+    const before = JSON.parse(JSON.stringify(rest));
+    Object.assign(before.slots[s.at], { chosen: -1, has: false, written: "", correct: false });
+    s.undo = { snapshot: JSON.stringify(before), cards: JSON.stringify([...st.cards]) };
+    x.done = true;
+    x.minutes = minutes;
     if (it.kind === "card") {
-      const correct = s.correct;
+      const correct = x.correct;
       const cs = st.cards.get(it.id) ?? { step: -1, dueAt: 0, intervalMin: 0, seen: 0, right: 0, wrong: 0, aside: false };
       if (cs.seen === 0) st.newToday++;
       Object.assign(cs, {
@@ -310,12 +342,10 @@ export const service = {
       if (correct) st.rightNow++;
       if (correct) s.right++;
       else if (!s.missed.includes(it.id)) s.missed.push(it.id);
-      s.results.push(correct ? "right" : "wrong");
-      if (minutes <= 1) s.queue.splice(Math.min(3, s.queue.length), 0, it);
-      else if (minutes <= 10) s.queue.push(it);
+      if (minutes <= 1) s.slots.splice(Math.min(s.at + 4, s.slots.length), 0, slot(it));
+      else if (minutes <= 10) s.slots.push(slot(it));
     } else {
       st.notes.set(it.id, { read: true, dueAt: minutes ? now() + minutes * MIN : 0 });
-      s.results.push("read");
     }
     advance();
     return ok(snapshot());
@@ -423,27 +453,38 @@ if (state === "nothing") {
   for (const cs of st.cards.values()) if (cs.dueAt <= now()) cs.dueAt = now() + 12 * MIN + 40_000;
   st.newToday = 15;
 }
+const c = (id: string): Item => ({ kind: "card", id });
 function startWith(ids: Item[], kind = "choose") {
   st.session = {
-    scope: "", name: "Volume and surface area", kind, written: "", has: false, correct: false, queue: ids, current: null, q: null, chosen: -1, results: [],
-    answered: 0, right: 0, missed: [], shown: 0, ended: false, undo: null,
+    scope: "", name: "Volume and surface area", kind, slots: ids.map(slot), at: 0,
+    answered: 0, right: 0, missed: [], shown: 0, undo: null,
   };
-  advance();
+  show(0);
 }
-const c = (id: string): Item => ({ kind: "card", id });
+/** Puts answered cards before the current one. */
+function answeredBefore(results: string[]) {
+  const s = st.session!;
+  const before = results.map((r, i): Slot => {
+    const card = deck.cards[(i * 7) % deck.cards.length];
+    const q = makeQuestion(card);
+    const right = r === "right";
+    return { ...slot(c(card.id)), q, has: true, correct: right, chosen: right ? q.right : (q.right + 1) % 4, done: true, minutes: right ? 1440 : 10, shown: ++s.shown };
+  });
+  s.slots.unshift(...before);
+  s.at += before.length;
+}
 if (["question", "right", "wrong", "reverse", "end"].includes(state) && !params.get("card")) {
   if (state === "reverse") {
     forceReverse = true;
     st.cards.set("vol-cone", { step: 3, dueAt: now() - MIN, intervalMin: 4320, seen: 3, right: 3, wrong: 0, aside: false });
   }
   startWith([c("vol-cone"), c("sa-sq-pyramid"), c("sa-cyl"), c("vol-sphere"), c("circ"), c("area-circle")]);
-  st.session!.results = ["right", "right", "wrong", "right", "read", "right"];
-  if (state === "right") service.Answer(st.session!.q!.right);
-  if (state === "wrong") service.Answer((st.session!.q!.right + 1) % 4);
   if (state === "end") {
-    Object.assign(st.session!, { queue: [], current: null, ended: true, answered: 18, right: 15, missed: ["sa-sq-pyramid", "vol-pipe", "arc-len"] });
-    st.session!.results = Array.from({ length: 18 }, (_, i) => ([3, 9, 14].includes(i) ? "wrong" : "right"));
-  }
+    Object.assign(st.session!, { slots: [], at: 0, answered: 18, right: 15, missed: ["sa-sq-pyramid", "vol-pipe", "arc-len"] });
+    answeredBefore(Array.from({ length: 18 }, (_, i) => ([3, 9, 14].includes(i) ? "wrong" : "right")));
+  } else answeredBefore(["right", "right", "wrong", "right", "right"]);
+  if (state === "right") service.Answer(cur()!.q!.right);
+  if (state === "wrong") service.Answer((cur()!.q!.right + 1) % 4);
 }
 const only = params.get("card");
 if (only) startWith([c(only)], state === "write" ? "write" : "choose");

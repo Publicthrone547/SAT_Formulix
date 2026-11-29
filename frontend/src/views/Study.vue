@@ -3,7 +3,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { api, type SessionView } from "../api";
 import { run, snap, view } from "../store";
-import { countdown, otherMinutes } from "../format";
+import { countdown, formatMinutes, otherMinutes } from "../format";
 import { useNow } from "../clock";
 import Board from "../components/Board.vue";
 import OptionTile from "../components/OptionTile.vue";
@@ -13,6 +13,7 @@ import SessionBar from "../components/SessionBar.vue";
 import LangSwitch from "../components/LangSwitch.vue";
 import Figure from "../figures/Figure.vue";
 import WriteBox from "../components/WriteBox.vue";
+import TaskPanel from "../components/TaskPanel.vue";
 import { box, reportOnce } from "../diag";
 import { lang, pl, tr } from "../i18n";
 
@@ -32,7 +33,17 @@ const chips = computed(() => props.s.chips ?? []);
 const options = computed(() => item.value?.options ?? []);
 const fb = computed(() => props.s.feedback);
 const isNote = computed(() => item.value?.kind === "note");
-const showBar = computed(() => isNote.value || !!fb.value);
+// An item looked at again: it is graded and scheduled, so it only shows.
+const review = computed(() => !!props.s.review);
+const showBar = computed(() => !review.value && (isNote.value || !!fb.value));
+
+// The practice tasks of the formula on screen, in a panel at the side.
+const tasksOpen = ref(false);
+const taskCount = computed(() => (item.value?.kind === "card" ? (item.value.tasks ?? 0) : 0));
+const tasksShown = computed(() => tasksOpen.value && !props.s.ended && !!item.value && !isNote.value);
+function toggleTasks() {
+  if (tasksOpen.value || taskCount.value) tasksOpen.value = !tasksOpen.value;
+}
 
 // A new item: select its suggestion. A verdict: select the suggestion, arm
 // the keys after 250 ms and move focus to Next.
@@ -43,6 +54,11 @@ watch(
     selected.value = Math.max(0, props.s.suggested);
     busy.value = false;
     if (!key) return;
+    if (review.value) {
+      await nextTick();
+      nextBtn.value?.focus();
+      return;
+    }
     const fresh = !old || old[0] !== key;
     if (answered || isNote.value) {
       armedAt.value = performance.now() + (fresh && isNote.value ? 0 : 250);
@@ -87,6 +103,17 @@ async function confirm() {
   busy.value = false;
 }
 
+// One question back or forward. Forward from an answered one confirms it,
+// like Next; from an unanswered one it stays open and comes up again.
+async function step(delta: number) {
+  if (busy.value) return;
+  if (delta > 0 && showBar.value && !isNote.value) return confirm();
+  if (delta < 0 ? !props.s.canBack : !props.s.canForward) return;
+  busy.value = true;
+  await run(api.Move(delta));
+  busy.value = false;
+}
+
 async function undo() {
   if (!props.s.canUndo || busy.value) return;
   busy.value = true;
@@ -104,15 +131,41 @@ async function start(mode: string) {
 }
 
 function onKey(e: KeyboardEvent) {
+  // ⌘[ and ⌘] step through the questions anywhere, even while typing.
+  if (e.metaKey && !e.ctrlKey && !e.altKey && (e.code === "BracketLeft" || e.code === "BracketRight")) {
+    e.preventDefault();
+    step(e.code === "BracketLeft" ? -1 : 1);
+    return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target as HTMLElement | null;
   const typing = !!t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
   if (e.key === "Escape") {
     e.preventDefault();
-    leave();
+    if (tasksShown.value) tasksOpen.value = false;
+    else leave();
     return;
   }
-  if (typing || props.s.ended) return;
+  if (typing) return;
+  // The arrows step too, except where they choose an interval.
+  if (!showBar.value && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+    e.preventDefault();
+    step(e.key === "ArrowLeft" ? -1 : 1);
+    return;
+  }
+  if (props.s.ended) return;
+  if (e.code === "KeyT") {
+    e.preventDefault();
+    toggleTasks();
+    return;
+  }
+  if (review.value) {
+    if ((e.key === "Enter" || e.key === " ") && !(t && t.tagName === "BUTTON")) {
+      e.preventDefault();
+      step(1);
+    }
+    return;
+  }
   if (e.key === "z" || e.key === "Z") {
     if (props.s.canUndo) {
       e.preventDefault();
@@ -158,6 +211,10 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 
+const reviewLine = computed(() => {
+  if (!props.s.minutes) return tr("Already done.", "Уже пройдено.");
+  return `${tr("Already answered. It comes back in", "Уже отвечено. Вернётся через")} ${formatMinutes(props.s.minutes, lang.value)}.`;
+});
 const nextLabel = computed(() => (isNote.value ? tr("Mark as read", "Прочитано") : tr("Next", "Дальше")));
 
 // Momentum: right answers in a row, the board as it fills, and the cells
@@ -207,8 +264,16 @@ const nextIn = computed(() => {
       <span v-if="s.kind === 'write'" class="tag">{{ tr("Write", "Письмо") }}</span>
       <span v-if="item?.sheet && fb" class="tag">{{ tr("On the reference sheet", "Есть в справочном листе") }}</span>
       <span class="grow" />
-      <span v-if="combo >= 2" :key="combo" class="combo"><span class="num">{{ combo }}</span> {{ tr("in a row", "подряд") }}</span>
-      <span v-if="!end && item" class="count num">{{ isNote ? tr("Note", "Заметка") : `${s.index} / ${s.total}` }}</span>
+      <span v-if="combo >= 2 && !review" :key="combo" class="combo"><span class="num">{{ combo }}</span> {{ tr("in a row", "подряд") }}</span>
+      <nav class="steps" :aria-label="tr('Questions', 'Вопросы')">
+        <button class="step" type="button" :disabled="!s.canBack || busy" :title="tr('Previous question (⌘[)', 'Предыдущий вопрос (⌘[)')" :aria-label="tr('Previous question', 'Предыдущий вопрос')" @click="step(-1)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" /></svg>
+        </button>
+        <span class="count num">{{ end ? tr("End", "Конец") : isNote ? tr("Note", "Заметка") : `${s.index} / ${s.total}` }}</span>
+        <button class="step" type="button" :disabled="busy || !(s.canForward || (showBar && !isNote))" :title="tr('Next question (⌘])', 'Следующий вопрос (⌘])')" :aria-label="tr('Next question', 'Следующий вопрос')" @click="step(1)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" /></svg>
+        </button>
+      </nav>
       <LangSwitch />
     </header>
     <SessionBar :rail="rail" />
@@ -248,7 +313,8 @@ const nextIn = computed(() => {
     </div>
 
     <template v-else-if="item">
-      <div class="stage scroll">
+      <div class="body">
+      <div class="stage scroll" :class="{ aside: tasksShown, tabbed: taskCount > 0 && !tasksShown }">
         <div :key="item.key" class="q">
           <div class="stem" :class="{ withfig: item.fig }">
             <div>
@@ -283,10 +349,15 @@ const nextIn = computed(() => {
           </p>
         </div>
 
-        <aside v-if="board" class="mini">
+        <aside v-if="board && !tasksShown" class="mini">
           <div class="box"><Board :current="item.kind === 'card' ? item.id : ''" /></div>
           <p class="small dim num">{{ tr(`${board.lit} of ${board.totalCards} lit`, `${board.lit} из ${board.totalCards} горят`) }}</p>
         </aside>
+      </div>
+      <button v-if="taskCount > 0 && !tasksShown" class="tasktab" type="button" :title="tr('Tasks with this formula (T)', 'Задачи с этой формулой (T)')" @click="toggleTasks">
+        <span>{{ tr("Tasks", "Задачи") }}</span><span class="num n">{{ taskCount }}</span>
+      </button>
+      <TaskPanel v-if="tasksShown" class="tasks" :card="item.id" @close="tasksOpen = false" />
       </div>
 
       <footer class="dock">
@@ -301,13 +372,17 @@ const nextIn = computed(() => {
           />
           <p v-if="otherError" class="err">{{ otherError }}</p>
         </template>
+        <p v-else-if="review" class="hintline">{{ reviewLine }}</p>
         <p v-else class="hintline">
           <template v-if="item.write">{{ tr("Type the formula, then press", "Напиши формулу и нажми") }} <span class="kbd">↵</span> {{ tr("to check.", "для проверки.") }}</template>
           <template v-else>{{ tr("Press", "Нажми") }} <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span><span class="kbd">4</span> {{ tr("to answer.", "чтобы ответить.") }}</template>
         </p>
         <div class="actions">
           <button v-if="s.canUndo" class="link undo" type="button" @click="undo">{{ tr("Undo", "Отменить") }} <span class="kbd">Z</span></button>
-          <button v-if="showBar" ref="nextBtn" class="btn next" type="button" :disabled="busy" @click="confirm">
+          <button v-if="review" ref="nextBtn" class="btn quiet next" type="button" :disabled="busy || !s.canForward" @click="step(1)">
+            {{ tr("Next", "Дальше") }} <span class="kbd">↵</span>
+          </button>
+          <button v-else-if="showBar" ref="nextBtn" class="btn next" type="button" :disabled="busy" @click="confirm">
             {{ nextLabel }} <span class="kbd">↵</span>
           </button>
         </div>
@@ -335,7 +410,46 @@ const nextIn = computed(() => {
 .combo { color: var(--amber); font-weight: 700; font-size: 14px; animation: bump 260ms var(--ease); }
 .combo .num { font-size: 18px; }
 @keyframes bump { from { transform: scale(1.4); } }
-.count { color: var(--text-2); font-weight: 600; min-width: 4.5em; text-align: right; }
+.steps { display: flex; align-items: center; gap: 2px; }
+.step { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: none; border-radius: 8px; background: none; color: var(--text-2); cursor: pointer; }
+.step:not(:disabled):hover { background: var(--panel-2); color: var(--text); }
+.step:disabled { opacity: 0.3; cursor: default; }
+.step svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.count { color: var(--text-2); font-weight: 600; min-width: 4.2em; text-align: center; white-space: nowrap; }
+
+/* The question, and the tasks beside it. */
+.body { flex: 1; min-height: 0; display: flex; position: relative; overflow: hidden; }
+.body > .stage { flex: 1; min-width: 0; }
+.stage.tabbed { padding-right: max(var(--pad), 56px); }
+.tasks { flex: none; width: clamp(340px, 34vw, 520px); animation: slide 180ms var(--ease); }
+@keyframes slide { from { transform: translateX(24px); opacity: 0; } }
+@media (max-width: 999px) {
+  /* No room for both: the tasks lie over the right half of the question. */
+  .tasks { position: absolute; inset: 0 0 0 auto; width: min(56vw, 460px); box-shadow: -24px 0 48px rgba(0, 0, 0, 0.5); }
+}
+.tasktab {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: 12px 0 0 12px;
+  background: var(--panel-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tasktab span:first-child { writing-mode: vertical-rl; transform: rotate(180deg); }
+.tasktab .n { color: var(--amber); font-weight: 700; }
+.tasktab:hover { background: #232A35; }
 
 .stage {
   flex: 1;
@@ -348,7 +462,7 @@ const nextIn = computed(() => {
 }
 .mini { display: none; }
 @media (min-width: 1100px) {
-  .stage:not(.end) { grid-template-columns: minmax(0, 1fr) clamp(200px, 19vw, 300px); }
+  .stage:not(.end):not(.aside) { grid-template-columns: minmax(0, 1fr) clamp(200px, 19vw, 300px); }
   .mini { display: flex; flex-direction: column; gap: 10px; align-self: start; }
 }
 .mini .box { width: 100%; aspect-ratio: 1; }

@@ -13,11 +13,13 @@ The deck has 61 cards. Every card is a formula needed by at least one of 716 uni
 | Key | In a question | After answering |
 | --- | --- | --- |
 | 1–4 | choose an answer | choose a repeat interval by position |
-| ← → | | move between intervals |
+| ← → | previous or next question | move between intervals |
+| ⌘[ and ⌘] | previous or next question | previous question, or confirm and go on |
+| T | open or close the tasks with this formula | the same |
 | O | | another interval |
 | Enter or Space | | confirm and go on |
 | Z | undo the previous answer | undo the previous answer |
-| Esc | leave the session | leave the session |
+| Esc | close the tasks, or leave the session | the same |
 
 Formulix opens at login (without a window) unless you turn that off in Settings. Progress is saved in `~/Library/Application Support/Formulix/state.json` after every answer. The log is `~/Library/Logs/Formulix/formulix.log`.
 
@@ -39,5 +41,9 @@ For a test run that never touches real progress or sends real notifications, set
 ## The deck
 
 The cards are YAML in `content/`: `topics.yaml` and one file per topic in `content/deck/`. After changing them, run `make deck`. It checks every card (ids, answers, tiers, figures, families), renders the math with KaTeX and writes `internal/deck/deck.json`, which the app embeds. Commit both.
+
+### Tasks
+
+`content/tasks.yaml` says which tasks of a question bank use which formula, by question key only. `make tasks` reads the bank on this Mac (`FORMULIX_BANK`, by default `~/projects/gujurly_sat`), renders those tasks and writes `tasks.json` next to `state.json`. The app reads that file when it is there and picks up a new one without a restart. The tasks themselves are never committed or built into the app; without the file there is simply no Tasks tab.
 
 A card id is where its progress is stored, so an id is never renamed or reused.

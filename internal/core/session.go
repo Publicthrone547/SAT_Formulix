@@ -24,28 +24,72 @@ type Question struct {
 	Right   int
 }
 
-// Session is a running study session. It lives in memory only.
+// Slot is one place in a session: an item, the question made for it when it
+// was first shown, the answer, and whether it was confirmed.
+type Slot struct {
+	Item
+	Q         *Question
+	Chosen    int    // -1 until answered (choose)
+	Written   string // what was typed (write)
+	HasAnswer bool   // answered, either way
+	Correct   bool   // and whether it was right
+	Done      bool   // confirmed: graded and scheduled
+	Minutes   int    // the interval it was confirmed with
+	Shown     int    // when it was first shown, for ItemView.Key; 0 = not yet
+}
+
+// Session is a running study session: a row of slots and a place in it. The
+// owner can step back to look at what was answered and forward past what
+// was not; a slot that was passed over stays open and comes up again before
+// the session ends. It lives in memory only.
 type Session struct {
 	Scope     string // topic id, or "" for all topics
 	Mode      string // due | ahead | more | all
 	Kind      string // choose (four options) | write (type the formula)
 	TopicName string
-	Queue     []Item
-	Current   *Item
-	Q         *Question
-	Chosen    int    // -1 until the current card is answered (choose)
-	Written   string // what was typed (write)
-	HasAnswer bool   // the current card has been answered, either way
-	Correct   bool   // and whether it was right
-	Results   []string
+	Slots     []Slot
+	At        int // the slot on screen; len(Slots) is the end screen
 	Answered  int
 	Right     int
 	Missed    []string // card ids, first miss first
-	LastShown string
-	Ended     bool
-	Shown     int // counts the items shown, for ItemView.Key
+	LastShown string   // the item confirmed last
+	Shown     int      // counts the slots shown
 
 	undo *undoRec
+}
+
+// Cur is the slot on screen, or nil at the end screen.
+func (s *Session) Cur() *Slot {
+	if s.At < 0 || s.At >= len(s.Slots) {
+		return nil
+	}
+	return &s.Slots[s.At]
+}
+
+// Ended reports whether the end screen is shown.
+func (s *Session) Ended() bool { return s.At >= len(s.Slots) }
+
+// open is every slot that is not confirmed, in the order they come up: the
+// ones after the current slot, then the ones passed over before it. The
+// current slot itself is left out.
+func (s *Session) open() []int {
+	var out []int
+	for i := s.At + 1; i < len(s.Slots); i++ {
+		if !s.Slots[i].Done {
+			out = append(out, i)
+		}
+	}
+	for i := 0; i < min(s.At, len(s.Slots)); i++ {
+		if !s.Slots[i].Done {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// Finished reports whether every slot is confirmed.
+func (s *Session) Finished() bool {
+	return !slices.ContainsFunc(s.Slots, func(x Slot) bool { return !x.Done })
 }
 
 // undoRec is everything one Confirm changed.
@@ -61,13 +105,8 @@ type undoRec struct {
 
 func (s *Session) clone() Session {
 	c := *s
-	c.Queue = slices.Clone(s.Queue)
-	c.Results = slices.Clone(s.Results)
+	c.Slots = slices.Clone(s.Slots)
 	c.Missed = slices.Clone(s.Missed)
-	if s.Current != nil {
-		it := *s.Current
-		c.Current = &it
-	}
 	c.undo = nil
 	return c
 }
@@ -330,42 +369,86 @@ func BuildQueue(st *State, d *deck.Deck, now time.Time, scope, mode, kind string
 	return final
 }
 
-// advance shows the next item of the queue, or ends the session. A card is
-// never shown twice in a row.
-func advance(st *State, d *deck.Deck, rng *rand.Rand) {
-	s := st.Session
-	s.Current, s.Q, s.Chosen = nil, nil, -1
-	s.Written, s.HasAnswer, s.Correct = "", false, false
-	if len(s.Queue) > 0 && s.Queue[0].ID == s.LastShown {
-		if len(s.Queue) > 1 {
-			s.Queue[0], s.Queue[1] = s.Queue[1], s.Queue[0]
-		} else {
-			s.Queue = nil
-		}
+// newSlots lays a queue out as slots.
+func newSlots(q []Item) []Slot {
+	out := make([]Slot, len(q))
+	for i, it := range q {
+		out[i] = Slot{Item: it, Chosen: -1}
 	}
-	if len(s.Queue) == 0 {
-		s.Ended = true
+	return out
+}
+
+// show puts a slot on screen. Its question is made the first time and then
+// kept, so going back shows the same options in the same order.
+func show(st *State, d *deck.Deck, i int, rng *rand.Rand) {
+	s := st.Session
+	s.At = i
+	x := s.Cur()
+	if x == nil || x.Shown > 0 {
 		return
 	}
-	it := s.Queue[0]
-	s.Queue = s.Queue[1:]
-	s.Current = &it
 	s.Shown++
-	if it.Kind == "card" && s.Kind != "write" {
-		if c := d.Card(it.ID); c != nil {
-			s.Q = MakeQuestion(c, st.Cards[it.ID], st, d, rng)
+	x.Shown = s.Shown
+	if x.Kind == "card" && s.Kind != "write" {
+		if c := d.Card(x.ID); c != nil {
+			x.Q = MakeQuestion(c, st.Cards[x.ID], st, d, rng)
 		}
 	}
+}
+
+// advance shows the next open slot, or ends the session. A card is never
+// shown twice in a row.
+func advance(st *State, d *deck.Deck, rng *rand.Rand) {
+	s := st.Session
+	next := s.open()
+	if len(next) > 0 && s.Slots[next[0]].ID == s.LastShown {
+		k := slices.IndexFunc(next, func(i int) bool { return s.Slots[i].ID != s.LastShown })
+		switch {
+		case k < 0: // nothing but the card just answered is left
+			s.Slots = slices.DeleteFunc(s.Slots, func(x Slot) bool { return !x.Done })
+			next = nil
+		case next[k] > next[0]:
+			s.Slots[next[0]], s.Slots[next[k]] = s.Slots[next[k]], s.Slots[next[0]]
+		default: // the other one was passed over earlier
+			next[0] = next[k]
+		}
+	}
+	if len(next) == 0 {
+		s.At = len(s.Slots)
+		return
+	}
+	show(st, d, next[0], rng)
+}
+
+// ahead is the slot a step forward leads to: the next one, from the last
+// slot the first open one, and the end screen once everything is confirmed.
+func (s *Session) ahead() (int, bool) {
+	if s.At+1 < len(s.Slots) {
+		return s.At + 1, true
+	}
+	if s.Ended() {
+		return 0, false
+	}
+	if o := s.open(); len(o) > 0 {
+		return o[0], true
+	}
+	return len(s.Slots), s.Finished()
 }
 
 // requeue puts a card answered with a short interval back into the session:
 // after three other items for one minute, at the end for up to ten.
 func requeue(s *Session, it Item, minutes int) {
+	x := Slot{Item: it, Chosen: -1}
 	switch {
 	case minutes <= 1:
-		pos := min(3, len(s.Queue))
-		s.Queue = slices.Insert(s.Queue, pos, it)
+		pos, left := s.At+1, 3
+		for ; pos < len(s.Slots) && left > 0; pos++ {
+			if !s.Slots[pos].Done {
+				left--
+			}
+		}
+		s.Slots = slices.Insert(s.Slots, pos, x)
 	case minutes <= 10:
-		s.Queue = append(s.Queue, it)
+		s.Slots = append(s.Slots, x)
 	}
 }

@@ -250,7 +250,7 @@ func TestSessionsDoNotOpenWithTheSameCard(t *testing.T) {
 		if _, err := StartSession(st, d, t0, "t1", "due", "choose", r); err != nil {
 			t.Fatal(err)
 		}
-		first := st.Session.Current.ID
+		first := st.Session.Cur().ID
 		if first == prev {
 			t.Fatalf("session %d opened with %s again", i, first)
 		}
@@ -318,8 +318,103 @@ func start(t *testing.T, d *deck.Deck, st *State, scope string) {
 
 func answerRight(t *testing.T, st *State) {
 	t.Helper()
-	if err := Answer(st, st.Session.Q.Right); err != nil {
+	if err := Answer(st, st.Session.Cur().Q.Right); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// aheadOf is what is still to come after the current item.
+func aheadOf(s *Session) []Item {
+	var out []Item
+	for _, i := range s.open() {
+		out = append(out, s.Slots[i].Item)
+	}
+	return out
+}
+
+func TestMove(t *testing.T) {
+	d := testDeck()
+	st := quiet(NewState())
+	st.Settings.NewPerDay = 0
+	for i, id := range []string{"a1", "a2", "a3"} {
+		seen(st, id, t0.Add(-time.Duration(10-i)*time.Minute))
+	}
+	start(t, d, st, "t1")
+	at := func() string { return st.Session.Cur().ID }
+	move := func(delta int) {
+		t.Helper()
+		if err := Move(st, d, delta, rng()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Move(st, d, -1, rng()); err != ErrNoMove {
+		t.Fatalf("back from the first: %v", err)
+	}
+	if v := View(st, d, t0).Session; v.CanBack || !v.CanForward || v.Index != 1 || v.Total != 3 {
+		t.Fatalf("first %+v", v)
+	}
+	// Pass over a1, answer a2, and look back at it.
+	opts := append([]string{}, st.Session.Cur().Q.Options...)
+	move(1)
+	answerRight(t, st)
+	_ = Confirm(st, d, t0, 1440, rng())
+	if at() != "a3" {
+		t.Fatalf("after a2 %s", at())
+	}
+	move(-1)
+	v := View(st, d, t0).Session
+	if at() != "a2" || !v.Review || v.Minutes != 1440 || len(v.Chips) != 0 || v.Feedback == nil || !v.Feedback.Correct {
+		t.Fatalf("review %+v", v)
+	}
+	if err := Confirm(st, d, t0, 1, rng()); err != ErrAnswered {
+		t.Fatalf("confirming twice: %v", err)
+	}
+	if err := Answer(st, 0); err != ErrAnswered {
+		t.Fatalf("answering twice: %v", err)
+	}
+	if n := st.Days[dateKey(t0)].Answered; n != 1 {
+		t.Fatalf("answered %d", n)
+	}
+	// a1 is as it was: open, with the same options.
+	move(-1)
+	if at() != "a1" || !slices.Equal(st.Session.Cur().Q.Options, opts) || View(st, d, t0).Session.Review {
+		t.Fatalf("a1 %+v", st.Session.Cur())
+	}
+	move(1)
+	move(1)
+	// The last one leads back to the one passed over, not to the end.
+	answerRight(t, st)
+	_ = Confirm(st, d, t0, 1440, rng())
+	if at() != "a1" || st.Session.Ended() {
+		t.Fatalf("after a3 %s", at())
+	}
+	if v := View(st, d, t0).Session; v.Finished || strings.Join(v.Rail, " ") != "current right right" {
+		t.Fatalf("rail %v", v.Rail)
+	}
+	answerRight(t, st)
+	_ = Confirm(st, d, t0, 1440, rng())
+	if v := View(st, d, t0).Session; v.Ended == nil || v.Ended.Answered != 3 || v.CanForward || !v.CanBack || !v.Finished {
+		t.Fatalf("end %+v", v)
+	}
+	// Back from the end screen and forward to it again.
+	move(-1)
+	if v := View(st, d, t0).Session; at() != "a3" || !v.Review || v.Ended != nil {
+		t.Fatalf("back from the end %+v", v)
+	}
+	move(1)
+	if !st.Session.Ended() {
+		t.Fatal("forward to the end")
+	}
+}
+
+func TestMoveFromTheOnlyOneLeft(t *testing.T) {
+	d := testDeck()
+	st := quiet(NewState())
+	st.Settings.NewPerDay = 0
+	seen(st, "a1", t0.Add(-time.Minute))
+	start(t, d, st, "t1")
+	if err := Move(st, d, 1, rng()); err != ErrNoMove || View(st, d, t0).Session.CanForward {
+		t.Fatalf("the only question cannot be passed over: %v", err)
 	}
 }
 
@@ -331,25 +426,25 @@ func TestRequeue(t *testing.T) {
 		seen(st, id, t0.Add(-time.Duration(10-i)*time.Minute))
 	}
 	start(t, d, st, "t1")
-	if st.Session.Current.ID != "a1" {
-		t.Fatalf("first %s", st.Session.Current.ID)
+	if st.Session.Cur().ID != "a1" {
+		t.Fatalf("first %s", st.Session.Cur().ID)
 	}
 	answerRight(t, st)
 	if err := Confirm(st, d, t0, 1, rng()); err != nil {
 		t.Fatal(err)
 	}
 	// Shown: a2; ahead: a3 a4 a1 a5 a6.
-	if got := st.Session.Current.ID + " " + ids(st.Session.Queue); got != "a2 a3 a4 a1 a5 a6" {
+	if got := st.Session.Cur().ID + " " + ids(aheadOf(st.Session)); got != "a2 a3 a4 a1 a5 a6" {
 		t.Fatalf("1 min %q", got)
 	}
 	answerRight(t, st)
 	_ = Confirm(st, d, t0, 10, rng())
-	if got := st.Session.Current.ID + " " + ids(st.Session.Queue); got != "a3 a4 a1 a5 a6 a2" {
+	if got := st.Session.Cur().ID + " " + ids(aheadOf(st.Session)); got != "a3 a4 a1 a5 a6 a2" {
 		t.Fatalf("10 min %q", got)
 	}
 	answerRight(t, st)
 	_ = Confirm(st, d, t0, 1440, rng())
-	if got := st.Session.Current.ID + " " + ids(st.Session.Queue); got != "a4 a1 a5 a6 a2" {
+	if got := st.Session.Cur().ID + " " + ids(aheadOf(st.Session)); got != "a4 a1 a5 a6 a2" {
 		t.Fatalf("1 day %q", got)
 	}
 }
@@ -364,27 +459,27 @@ func TestNeverTwiceInARowAndEnd(t *testing.T) {
 	answerRight(t, st) // a1
 	_ = Confirm(st, d, t0, 1, rng())
 	// a1 went back in after the only other item: a2, then a1.
-	if st.Session.Current.ID != "a2" {
-		t.Fatalf("current %s", st.Session.Current.ID)
+	if st.Session.Cur().ID != "a2" {
+		t.Fatalf("current %s", st.Session.Cur().ID)
 	}
 	answerRight(t, st) // a2, back in at position 1 behind a1
 	_ = Confirm(st, d, t0, 1, rng())
-	if st.Session.Current.ID != "a1" || ids(st.Session.Queue) != "a2" {
-		t.Fatalf("got %s %q", st.Session.Current.ID, ids(st.Session.Queue))
+	if st.Session.Cur().ID != "a1" || ids(aheadOf(st.Session)) != "a2" {
+		t.Fatalf("got %s %q", st.Session.Cur().ID, ids(aheadOf(st.Session)))
 	}
 	answerRight(t, st) // a1 again; queue a2 a1 → a2 shown
 	_ = Confirm(st, d, t0, 10, rng())
-	if st.Session.Current.ID != "a2" {
-		t.Fatalf("current %s", st.Session.Current.ID)
+	if st.Session.Cur().ID != "a2" {
+		t.Fatalf("current %s", st.Session.Cur().ID)
 	}
 	answerRight(t, st) // a2; the queue holds only a1... then a2 is put back
 	_ = Confirm(st, d, t0, 1440, rng())
-	if st.Session.Current.ID != "a1" {
-		t.Fatalf("current %s", st.Session.Current.ID)
+	if st.Session.Cur().ID != "a1" {
+		t.Fatalf("current %s", st.Session.Cur().ID)
 	}
 	answerRight(t, st) // a1 with 1 min: the only item left is itself
 	_ = Confirm(st, d, t0, 1, rng())
-	if !st.Session.Ended || st.Session.Current != nil {
+	if !st.Session.Ended() || st.Session.Cur() != nil {
 		t.Fatal("the session should end instead of repeating a1")
 	}
 	v := View(st, d, t0).Session
@@ -398,14 +493,14 @@ func TestUndo(t *testing.T) {
 	st := quiet(NewState())
 	st.Settings.NewPerDay = 5
 	start(t, d, st, "t1")
-	first := st.Session.Current.ID
+	first := st.Session.Cur().ID
 	if err := Undo(st); err != ErrNoUndo {
 		t.Fatalf("undo before any answer: %v", err)
 	}
 	if err := Confirm(st, d, t0, 10, rng()); err != ErrNotAnswered {
 		t.Fatalf("confirm unanswered: %v", err)
 	}
-	_ = Answer(st, (st.Session.Q.Right+1)%4)
+	_ = Answer(st, (st.Session.Cur().Q.Right+1)%4)
 	if err := Answer(st, 0); err != ErrAnswered {
 		t.Fatalf("second answer: %v", err)
 	}
@@ -413,19 +508,19 @@ func TestUndo(t *testing.T) {
 	if st.Cards[first] == nil || st.Days[dateKey(t0)].NewIntroduced != 1 || st.Cards[first].Wrong != 1 {
 		t.Fatalf("after confirm %+v %+v", st.Cards[first], st.Days[dateKey(t0)])
 	}
-	second := st.Session.Current.ID
+	second := st.Session.Cur().ID
 	_ = Answer(st, 0)
 	if err := Undo(st); err != nil {
 		t.Fatal(err)
 	}
-	if st.Session.Current.ID != first || st.Session.Chosen != -1 {
-		t.Fatalf("undo shows %s chosen %d", st.Session.Current.ID, st.Session.Chosen)
+	if st.Session.Cur().ID != first || st.Session.Cur().Chosen != -1 {
+		t.Fatalf("undo shows %s chosen %d", st.Session.Cur().ID, st.Session.Cur().Chosen)
 	}
 	if st.Cards[first] != nil || st.Days[dateKey(t0)] != nil || st.LastAnswerAt != 0 {
 		t.Fatal("undo did not restore the state")
 	}
-	if st.Session.Queue[0].ID != second || len(st.Session.Results) != 0 {
-		t.Fatalf("queue %q", ids(st.Session.Queue))
+	if aheadOf(st.Session)[0].ID != second || st.Session.Slots[0].Done {
+		t.Fatalf("queue %q", ids(aheadOf(st.Session)))
 	}
 	if err := Undo(st); err != ErrNoUndo {
 		t.Fatalf("second undo: %v", err)
@@ -440,8 +535,8 @@ func TestNoteConfirm(t *testing.T) {
 	start(t, d, st, "t1") // a1, n1, a2
 	answerRight(t, st)
 	_ = Confirm(st, d, t0, 1440, rng())
-	if st.Session.Current.Kind != "note" {
-		t.Fatalf("current %+v", st.Session.Current)
+	if st.Session.Cur().Kind != "note" {
+		t.Fatalf("current %+v", st.Session.Cur())
 	}
 	v := View(st, d, t0).Session
 	if v.Chips[v.Suggested].Minutes != 1440 || v.Item.Body != "B1" {
@@ -451,7 +546,7 @@ func TestNoteConfirm(t *testing.T) {
 	if ns := st.Notes["n1"]; ns == nil || !ns.Read || ns.DueAt != 0 {
 		t.Fatalf("note %+v", ns)
 	}
-	if st.Session.Results[1] != "read" {
+	if st.Session.Slots[1].mark() != "read" {
 		t.Fatal("rail")
 	}
 }
@@ -758,7 +853,7 @@ func TestWrite(t *testing.T) {
 	if _, err := StartSession(st, d, t0, "", "due", "write", rng()); err != nil {
 		t.Fatal(err)
 	}
-	if st.Session.Q != nil || st.Session.Kind != "write" {
+	if st.Session.Cur().Q != nil || st.Session.Kind != "write" {
 		t.Fatal("a written card has no options")
 	}
 	v := View(st, d, t0).Session
@@ -788,7 +883,7 @@ func TestWrite(t *testing.T) {
 		t.Fatalf("v2 %+v", cs)
 	}
 	_ = Undo(st)
-	if st.Cards["v2"] != nil || st.Session.HasAnswer || st.Session.Current.ID != "v2" {
+	if st.Cards["v2"] != nil || st.Session.Cur().HasAnswer || st.Session.Cur().ID != "v2" {
 		t.Fatal("undo in a write session")
 	}
 	tv := View(st, d, t0).Today

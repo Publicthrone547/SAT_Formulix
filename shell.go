@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"math/rand/v2"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"github.com/Publicthrone547/SAT_Formulix/internal/core"
 	"github.com/Publicthrone547/SAT_Formulix/internal/deck"
 	"github.com/Publicthrone547/SAT_Formulix/internal/store"
+	"github.com/Publicthrone547/SAT_Formulix/internal/tasks"
 )
 
 // ErasePhrase is what Settings asks the owner to type before erasing.
@@ -28,6 +30,7 @@ type Shell struct {
 	mu     sync.Mutex
 	st     *core.State
 	deck   *deck.Deck
+	tasks  *tasks.Book
 	store  *store.Store
 	env    env
 	sys    core.SystemView // guarded by mu
@@ -71,7 +74,7 @@ func newShell(notes *notifications.NotificationService, e env) (*Shell, error) {
 		return nil, err
 	}
 	s := &Shell{
-		st: st, deck: d, store: stor, env: e, notes: notes, notice: notice,
+		st: st, deck: d, tasks: tasks.NewBook(filepath.Join(dir, "tasks.json")), store: stor, env: e, notes: notes, notice: notice,
 		rng:  rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(time.Now().Unix()))),
 		kick: make(chan struct{}, 1),
 	}
@@ -108,6 +111,9 @@ func (s *Shell) snapshotLocked(now time.Time) core.Snapshot {
 	snap := core.View(s.st, s.deck, now)
 	snap.System = s.sys
 	snap.Notice = s.notice
+	if snap.Session != nil && snap.Session.Item != nil {
+		snap.Session.Item.Tasks = s.tasks.Count(snap.Session.Item.ID)
+	}
 	return snap
 }
 
@@ -272,7 +278,7 @@ func (s *Shell) testReminder() {
 // notification).
 func (s *Shell) studyNow(source string) {
 	s.hidePopover()
-	if snap := s.current(); snap.Session == nil || snap.Session.Ended != nil {
+	if snap := s.current(); snap.Session == nil || snap.Session.Finished {
 		_, _ = s.startSession("", "due", "choose", source)
 	}
 	s.openMain()
@@ -293,7 +299,7 @@ func (s *Shell) startSession(scope, mode, kind, source string) (core.Snapshot, e
 	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
 		acts, err := core.StartSession(st, s.deck, now, scope, mode, kind, s.rng)
 		if err == nil {
-			log.Print(fmt.Sprintf("study scope=%q mode=%s kind=%s items=%d first=%s source=%s", scope, st.Session.Mode, st.Session.Kind, len(st.Session.Queue)+1, currentID(st), source))
+			log.Print(fmt.Sprintf("study scope=%q mode=%s kind=%s items=%d first=%s source=%s", scope, st.Session.Mode, st.Session.Kind, len(st.Session.Slots), currentID(st), source))
 		} else {
 			log.Printf("study scope=%q mode=%s err=%q", scope, mode, err)
 		}
@@ -302,10 +308,10 @@ func (s *Shell) startSession(scope, mode, kind, source string) (core.Snapshot, e
 }
 
 func currentID(st *core.State) string {
-	if st.Session == nil || st.Session.Current == nil {
+	if st.Session == nil || st.Session.Cur() == nil {
 		return "-"
 	}
-	return st.Session.Current.ID
+	return st.Session.Cur().ID
 }
 
 func (s *Shell) answer(option int) (core.Snapshot, error) {
@@ -314,8 +320,8 @@ func (s *Shell) answer(option int) (core.Snapshot, error) {
 			log.Printf("answer option=%d err=%q", option+1, err)
 			return nil, err
 		}
-		q := st.Session.Q
-		log.Printf("answer card=%s option=%d correct=%v reverse=%v", st.Session.Current.ID, option+1, option == q.Right, q.Reverse)
+		q := st.Session.Cur().Q
+		log.Printf("answer card=%s option=%d correct=%v reverse=%v", currentID(st), option+1, option == q.Right, q.Reverse)
 		return nil, nil
 	})
 }
@@ -326,7 +332,7 @@ func (s *Shell) answerWritten(text string, correct bool) (core.Snapshot, error) 
 			log.Printf("write err=%q", err)
 			return nil, err
 		}
-		log.Printf("write card=%s text=%q correct=%v", st.Session.Current.ID, text, correct)
+		log.Printf("write card=%s text=%q correct=%v", currentID(st), text, correct)
 		return nil, nil
 	})
 }
@@ -335,8 +341,8 @@ func (s *Shell) answerWritten(text string, correct bool) (core.Snapshot, error) 
 func (s *Shell) answerRight() (core.Snapshot, error) {
 	s.mu.Lock()
 	right := -1
-	if ses := s.st.Session; ses != nil && ses.Q != nil {
-		right = ses.Q.Right
+	if ses := s.st.Session; ses != nil && ses.Cur() != nil && ses.Cur().Q != nil {
+		right = ses.Cur().Q.Right
 	}
 	s.mu.Unlock()
 	return s.answer(right)
@@ -346,8 +352,8 @@ func (s *Shell) confirm(minutes int) (core.Snapshot, error) {
 	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
 		id := currentID(st)
 		kind := "card"
-		if st.Session != nil && st.Session.Current != nil {
-			kind = st.Session.Current.Kind
+		if st.Session != nil && st.Session.Cur() != nil {
+			kind = st.Session.Cur().Kind
 		}
 		if err := core.Confirm(st, s.deck, now, minutes, s.rng); err != nil {
 			log.Printf("confirm %s=%s minutes=%d err=%q", kind, id, minutes, err)
@@ -361,6 +367,15 @@ func (s *Shell) confirm(minutes int) (core.Snapshot, error) {
 		}
 		log.Printf("confirm %s=%s minutes=%d due=%s next=%s", kind, id, minutes, due, currentID(st))
 		return nil, nil
+	})
+}
+
+// move steps back (-1) or forward (1) through the session.
+func (s *Shell) move(delta int) (core.Snapshot, error) {
+	return s.do("", func(st *core.State, now time.Time) ([]core.Action, error) {
+		err := core.Move(st, s.deck, delta, s.rng)
+		log.Printf("move %+d to=%s err=%v", delta, currentID(st), err)
+		return nil, err
 	})
 }
 
@@ -424,6 +439,8 @@ func (s *Shell) runScript(script string) {
 			_, err = s.confirm(n)
 		case "undo":
 			_, err = s.undo()
+		case "move":
+			_, err = s.move(n)
 		case "leave":
 			s.leave()
 		case "aside":

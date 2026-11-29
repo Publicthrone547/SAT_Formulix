@@ -7,6 +7,8 @@ import * as real from "../bindings/github.com/Publicthrone547/SAT_Formulix/appse
 
 export type * from "../bindings/github.com/Publicthrone547/SAT_Formulix/internal/core/models.js";
 
+export type { Task } from "../bindings/github.com/Publicthrone547/SAT_Formulix/internal/tasks/models.js";
+
 export type Api = typeof real;
 
 export const useMock = import.meta.env.VITE_MOCK === "1";
