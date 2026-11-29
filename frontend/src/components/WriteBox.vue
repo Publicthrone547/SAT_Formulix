@@ -123,6 +123,7 @@ async function giveUp() {
     <p class="uses">
       <Rich v-if="vars.length" class="v" :html="usesLine" />
       <span v-else>{{ tr("The answer is a number.", "Ответ — число.") }}</span>
+      <span v-if="vars.includes('θ')" class="theta">{{ tr("Type θ as", "θ пиши словом") }} <code>theta</code></span>
       <span class="faint">{{ tr("Type it like 1/2bh, sqrt(a^2+b^2) or 2pir. π, θ, √ and ² work too.", "Пиши так: 1/2bh, sqrt(a^2+b^2) или 2pir. Можно π, θ, √ и ².") }}</span>
     </p>
 
@@ -167,6 +168,7 @@ async function giveUp() {
 .uses { font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .uses .v :deep(.katex) { font-size: 1.2em; color: var(--amber); }
 .uses .faint { font-size: 13px; }
+.theta code { padding: 2px 8px; border-radius: 6px; background: var(--panel); color: var(--amber); font: inherit; font-weight: 600; }
 .preview { min-height: clamp(56px, 9vh, 88px); display: flex; align-items: center; padding: 0 4px; }
 .tex :deep(.katex) { font-size: var(--fs-math); }
 .hint { color: var(--bad); font-size: 14px; }

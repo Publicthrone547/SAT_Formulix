@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1 (2026-11-29)
+
+- Write: when a formula has θ, the line under the field says to type it as theta.
+
 ## 3.1.0 (2026-11-29)
 
 - 28 more formulas, each needed by at least one real question in the bank's Area and volume section or by area and perimeter questions elsewhere: perimeters of a square and of triangles, parallelogram, semicircle, path, square prism and square pyramid, rectangular pyramid, volumes from a diameter, a cylinder from its circumference, shapes inside each other, and how perimeter, area, surface area and volume scale in similar figures. 61 cards in all.
