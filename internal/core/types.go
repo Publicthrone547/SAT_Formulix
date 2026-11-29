@@ -198,15 +198,22 @@ type Bubble struct {
 type SessionView struct {
 	TopicName string    `json:"topicName"`
 	Kind      string    `json:"kind"`  // choose | write
-	Index     int       `json:"index"` // confirmed + 1
-	Total     int       `json:"total"` // confirmed + still queued, including the current item
-	Rail      []string  `json:"rail"`  // per item: right | wrong | read | current | ahead
-	Item      *ItemView `json:"item"`  // nil when Ended is set
+	Index     int       `json:"index"` // the place of the current item, from 1
+	Total     int       `json:"total"`
+	Rail      []string  `json:"rail"` // per item: right | wrong | read | current | ahead
+	Item      *ItemView `json:"item"` // nil when Ended is set
 	Feedback  *Feedback `json:"feedback"`
 	Chips     []Chip    `json:"chips"`
 	Suggested int       `json:"suggested"` // index into Chips
 	CanUndo   bool      `json:"canUndo"`
 	Ended     *EndView  `json:"ended"`
+	// Review is set when the item on screen is already confirmed and is only
+	// looked at again; Minutes is the interval it was confirmed with.
+	Review     bool `json:"review"`
+	Minutes    int  `json:"minutes"`
+	CanBack    bool `json:"canBack"`
+	CanForward bool `json:"canForward"`
+	Finished   bool `json:"finished"` // every item is confirmed
 }
 
 type ItemView struct {
@@ -225,6 +232,7 @@ type ItemView struct {
 	Write     bool     `json:"write"`  // type the formula instead of choosing
 	Vars      []string `json:"vars"`   // the variables the formula uses
 	Expect    string   `json:"expect"` // the formula as plain text, for the checker
+	Tasks     int      `json:"tasks"`  // how many practice tasks use it (set by the shell)
 }
 
 type Feedback struct {

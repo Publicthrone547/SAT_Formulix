@@ -14,6 +14,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as core$0 from "./internal/core/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as tasks$0 from "./internal/tasks/models.js";
 
 /**
  * Answer chooses option 0–3 of the current card.
@@ -65,6 +68,13 @@ export function LeaveSession(): $CancellablePromise<core$0.Snapshot> {
 
 export function Library(): $CancellablePromise<core$0.LibraryItem[] | null> {
     return $Call.ByID(3541308589);
+}
+
+/**
+ * Move steps back (-1) or forward (1) through the session.
+ */
+export function Move(delta: number): $CancellablePromise<core$0.Snapshot> {
+    return $Call.ByID(732406087, delta);
 }
 
 /**
@@ -133,6 +143,13 @@ export function Snooze(minutes: number): $CancellablePromise<core$0.Snapshot> {
  */
 export function StartSession(scope: string, mode: string, kind: string): $CancellablePromise<core$0.Snapshot> {
     return $Call.ByID(13616470, scope, mode, kind);
+}
+
+/**
+ * Tasks returns the practice tasks that use a formula.
+ */
+export function Tasks(cardID: string): $CancellablePromise<tasks$0.Task[] | null> {
+    return $Call.ByID(1511477532, cardID);
 }
 
 /**

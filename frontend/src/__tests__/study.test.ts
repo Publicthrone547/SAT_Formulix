@@ -9,7 +9,7 @@ vi.mock("../api", () => {
     return Promise.resolve(null);
   };
   return {
-    api: { UpdateSettings: rec("UpdateSettings"), Answer: rec("Answer"), Confirm: rec("Confirm"), Undo: rec("Undo"), LeaveSession: rec("LeaveSession"), StartSession: rec("StartSession") },
+    api: { UpdateSettings: rec("UpdateSettings"), Answer: rec("Answer"), Confirm: rec("Confirm"), Undo: rec("Undo"), Move: rec("Move"), Tasks: rec("Tasks"), LeaveSession: rec("LeaveSession"), StartSession: rec("StartSession") },
     errMsg: String,
     on: () => () => {},
     initApi: async () => {},
@@ -67,6 +67,55 @@ describe("Study keys", () => {
     key("z");
     await flushPromises();
     expect(calls.at(-1)).toEqual(["Undo", []]);
+    w.unmount();
+  });
+
+  it("steps back and forward, and confirms an answer when stepping on", async () => {
+    const w = mount(Study, { props: { s: session({ canBack: true, canForward: true }) }, attachTo: document.body });
+    key("ArrowLeft");
+    await flushPromises();
+    key("ArrowRight");
+    await flushPromises();
+    expect(calls).toEqual([["Move", [-1]], ["Move", [1]]]);
+    calls.length = 0;
+    const cmd = (code: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: "[", code, metaKey: true }));
+    cmd("BracketLeft");
+    await flushPromises();
+    await w.setProps({ s: session({ canBack: true, canForward: true, feedback: { chosen: 0, right: 0, correct: true, why: "", written: "", answer: "" }, suggested: 1 }) });
+    vi.advanceTimersByTime(300);
+    cmd("BracketRight");
+    await flushPromises();
+    expect(calls).toEqual([["Move", [-1]], ["Confirm", [10]]]);
+    w.unmount();
+  });
+
+  it("only shows an item looked at again", async () => {
+    const fb = { chosen: 0, right: 0, correct: true, why: "", written: "", answer: "" };
+    const w = mount(Study, { props: { s: session({ review: true, minutes: 1440, chips: [], feedback: fb, canBack: false, canForward: true }) }, attachTo: document.body });
+    expect(w.find(".dock").text()).toContain("It comes back in 1 day");
+    key("2");
+    key("ArrowLeft"); // there is nothing before it
+    await flushPromises();
+    expect(calls).toEqual([]);
+    await w.find(".next").trigger("click");
+    expect(calls).toEqual([["Move", [1]]]);
+    w.unmount();
+  });
+
+  it("opens the tasks with T, and Esc closes them before it leaves", async () => {
+    const s = session();
+    s.item!.tasks = 3;
+    const w = mount(Study, { props: { s }, attachTo: document.body });
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "t", code: "KeyT" }));
+    await flushPromises();
+    expect(w.find(".panel-tasks").exists()).toBe(true);
+    key("Escape");
+    await flushPromises();
+    expect(w.find(".panel-tasks").exists()).toBe(false);
+    expect(calls.map((c) => c[0])).toEqual(["Tasks"]);
+    key("Escape");
+    await flushPromises();
+    expect(calls.at(-1)).toEqual(["LeaveSession", []]);
     w.unmount();
   });
 

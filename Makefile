@@ -1,10 +1,10 @@
-VERSION := 3.1.1
+VERSION := 3.2.0
 APP     := Formulix
 BUNDLE  := bin/$(APP).app
 MACENV  := CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=14.0 CGO_CFLAGS=-mmacosx-version-min=14.0 CGO_LDFLAGS=-mmacosx-version-min=14.0
 GOFILES := $(shell find . -name '*.go' -not -path './frontend/*' -not -path './bin/*')
 
-.PHONY: help hooks deck frontend dist-stub bindings assets build app install test lint check check-attribution clean
+.PHONY: help hooks deck tasks frontend dist-stub bindings assets build app install test lint check check-attribution clean
 
 help: ## list the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-18s %s\n", $$1, $$2}'
@@ -14,6 +14,9 @@ hooks: ## install the commit-msg hook that rejects attribution lines
 
 deck: ## compile content/ into internal/deck/deck.json (the result is committed)
 	cd frontend && (test -d node_modules || npm ci) && npm run deck
+
+tasks: ## render the practice tasks from the local question bank into the data folder
+	cd frontend && (test -d node_modules || npm ci) && npm run tasks
 
 frontend: ## build the web UI into frontend/dist
 	cd frontend && (test -d node_modules || npm ci) && npm run build

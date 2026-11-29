@@ -110,6 +110,11 @@ export interface ItemView {
      * the formula as plain text, for the checker
      */
     "expect": string;
+
+    /**
+     * how many practice tasks use it (set by the shell)
+     */
+    "tasks": number;
 }
 
 export interface LibraryItem {
@@ -177,13 +182,9 @@ export interface SessionView {
     "kind": string;
 
     /**
-     * confirmed + 1
+     * the place of the current item, from 1
      */
     "index": number;
-
-    /**
-     * confirmed + still queued, including the current item
-     */
     "total": number;
 
     /**
@@ -204,6 +205,20 @@ export interface SessionView {
     "suggested": number;
     "canUndo": boolean;
     "ended": EndView | null;
+
+    /**
+     * Review is set when the item on screen is already confirmed and is only
+     * looked at again; Minutes is the interval it was confirmed with.
+     */
+    "review": boolean;
+    "minutes": number;
+    "canBack": boolean;
+    "canForward": boolean;
+
+    /**
+     * every item is confirmed
+     */
+    "finished": boolean;
 }
 
 /**

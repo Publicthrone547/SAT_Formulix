@@ -1,0 +1,419 @@
+# Which tasks of the local question bank use which formula: card id -> the
+# bank's question keys. Only the keys are kept here. The tasks themselves stay
+# on the owner's machine: `make tasks` renders them into tasks.json in the
+# app's data folder, and nothing of them is committed or put into the app.
+area-rect:
+  - dsat-2024-10-int-d:math-m2:01
+  - dsat-2025-03-int-c:math-m1:03
+  - dsat-2025-03-int-d:math-m1:05
+  - dsat-2025-03-us-c:math-m1:03
+  - dsat-2025-08-int-c:math-m2:10
+  - dsat-2025-09-us-b:math-m1:03
+  - dsat-2025-09-us-e:math-m1:03
+  - dsat-2025-10-int-a:math-m1:18
+  - dsat-2025-11-int-a:math-m1:09
+  - dsat-2025-11-int-b:math-m1:20
+  - dsat-2025-11-int-c:math-m2:10
+  - dsat-2025-11-us-a:math-m1:11
+  - dsat-2025-12-us-a:math-m2:07
+  - dsat-2025-12-us-a:math-m2:19
+  - dsat-2026-03-int-v3:math-m2:10
+  - dsat-2026-03-us-v1:math-m2:10
+  - dsat-2026-05-int-v1:math-m1:07
+  - dsat-2026-05-int-v2:math-m1:07
+  - dsat-2026-08-us-a:math-m1:06
+  - dsat-2026-10-int-b:math-m1:16
+  - dsat-2026-10-us-c:math-m1:14
+  - dsat-2026-10-us-c:math-m2:01
+  - dsat-2026-11-int-d:math-m1:07
+  - dsat-2024-08-int-a:math-m1:12
+  - dsat-2024-10-int-d:math-m2:08
+  - dsat-2025-09-int-a:math-m2:20
+  - dsat-2025-09-us-b:math-m1:16
+  - dsat-2025-09-us-c:math-m1:18
+  - dsat-2026-03-us-v2:math-m2:05
+  - dsat-2026-11-int-a:math-m1:05
+  - dsat-2026-11-int-b:math-m1:06
+  - dsat-2026-11-int-d:math-m1:18
+  - dsat-2026-11-us-a:math-m1:20
+  - dsat-2024-03-int-a:math-m1:11
+  - dsat-2026-03-int-v2:math-m1:10
+  - dsat-2024-08-int-a:math-m2:13
+perim-rect:
+  - dsat-2025-11-int-a:math-m1:04
+  - dsat-2025-11-us-a:math-m1:16
+  - dsat-2025-11-int-b:math-m2:04
+  - dsat-2026-09-int-a:math-m1:05
+  - dsat-2026-09-int-b:math-m1:04
+  - dsat-2025-10-int-b:math-m1:01
+  - dsat-2026-03-int-v1:math-m2:05
+  - dsat-2026-11-int-a:math-m2:12
+  - dsat-2026-08-us-a:math-m2:13
+area-tri:
+  - 2024-mar-int-c:math-m1:13
+  - dsat-2023-06-int-a:math-m2:16
+  - dsat-2023-12-int-b:math-m2:16
+  - dsat-2024-03-int-a:math-m1:08
+  - dsat-2024-12-us-a:math-m1:11
+  - dsat-2025-08-int-a:math-m1:03
+  - dsat-2025-08-int-b:math-m2:02
+  - dsat-2025-10-us-a:math-m2:08
+  - dsat-2025-11-int-b:math-m1:14
+  - dsat-2025-12-int-b:math-m1:03
+  - dsat-2025-12-int-d:math-m1:03
+  - dsat-2025-12-us-a:math-m1:14
+  - dsat-2026-09-int-e:math-m1:06
+  - dsat-2026-11-int-b:math-m1:14
+  - dsat-2026-11-us-a:math-m1:15
+  - dsat-2023-12-int-c:math-m2:17
+  - dsat-2024-08-us-a:math-m1:22
+  - dsat-2024-11-us-a:math-m1:16
+area-right-tri:
+  - dsat-2026-05-int-v1:math-m2:01
+  - dsat-2026-05-int-v4:math-m1:05
+  - dsat-2024-05-int-a:math-m2:16
+  - dsat-2025-03-us-c:math-m2:09
+  - dsat-2025-10-us-a:math-m1:11
+  - dsat-2024-10-int-a:math-m2:17
+  - dsat-2024-10-int-b:math-m2:16
+  - dsat-2026-11-int-d:math-m2:18
+  - dsat-2025-09-us-a:math-m2:20
+  - dsat-2025-09-us-c:math-m2:20
+  - dsat-2025-09-us-e:math-m2:20
+  - dsat-2025-09-us-f:math-m2:20
+area-square:
+  - dsat-2026-05-int-v3:math-m1:04
+  - dsat-2026-08-int-a:math-m1:03
+  - dsat-2026-09-int-a:math-m1:12
+  - dsat-2026-09-int-b:math-m1:13
+  - dsat-2024-03-int-a:math-m1:08
+  - dsat-2025-11-int-a:math-m1:09
+  - dsat-2025-11-us-a:math-m1:11
+  - dsat-2026-08-us-a:math-m1:06
+  - dsat-2026-11-int-d:math-m2:21
+  - dsat-2024-10-us-c:math-m1:12
+  - dsat-2024-06-int-c:math-m1:18
+  - dsat-2026-11-us-a:math-m2:08
+square-area-diag:
+  - dsat-2025-09-us-a:math-m2:10
+  - dsat-2025-09-us-c:math-m2:10
+  - dsat-2025-09-us-e:math-m2:09
+  - dsat-2025-09-us-f:math-m2:10
+  - 2024-mar-int-c:math-m2:11
+semi-area-d:
+  - dsat-2024-10-us-b:math-m1:14
+equi-area:
+  - dsat-2024-10-int-c:math-m2:19
+  - dsat-2025-06-int-a:math-m2:21
+iso-right-perim:
+  - dsat-2024-03-int-b:math-m2:20
+  - dsat-2024-10-int-c:math-m2:18
+  - dsat-2024-10-us-a:math-m2:20
+area-sin:
+  - dsat-2024-12-int-b:math-m2:13
+  - dsat-2026-08-int-b:math-m1:22
+perim-square:
+  - dsat-2025-06-int-b:math-m1:06
+  - dsat-2024-06-int-c:math-m1:18
+  - dsat-2026-11-us-a:math-m2:08
+  - dsat-2025-05-int-c:math-m1:10
+perim-tri:
+  - dsat-2024-12-us-b:math-m1:05
+  - dsat-2024-12-us-c:math-m1:06
+  - dsat-2026-11-int-a:math-m1:01
+perim-iso:
+  - dsat-2025-03-us-b:math-m1:01
+  - dsat-2026-11-int-c:math-m1:08
+perim-equi:
+  - dsat-2025-09-int-a:math-m2:10
+  - dsat-2024-08-int-b:math-m2:20
+  - dsat-2025-03-int-c:math-m2:20
+  - dsat-2025-03-int-d:math-m2:20
+perim-equi-height:
+  - dsat-2023-12-int-a:math-m1:21
+  - dsat-2023-12-int-d:math-m1:21
+  - dsat-2024-08-us-a:math-m2:16
+  - dsat-2026-09-int-a:math-m2:13
+area-para:
+  - dsat-2026-08-us-a:math-m2:02
+semi-area:
+  - dsat-2024-10-us-a:math-m1:14
+area-rect-semi:
+  - dsat-2024-10-us-b:math-m1:14
+  - dsat-2024-10-us-a:math-m1:14
+area-path:
+  - dsat-2025-03-us-b:math-m2:16
+  - dsat-2025-10-int-b:math-m2:13
+scale-perimeter:
+  - 2024-mar-int-c:math-m1:02
+  - dsat-2024-08-int-b:math-m1:07
+  - dsat-2023-12-int-b:math-m2:20
+  - dsat-2023-12-int-c:math-m2:20
+  - dsat-2024-11-us-a:math-m1:13
+  - dsat-2025-10-int-a:math-m2:15
+  - dsat-2025-11-int-a:math-m2:20
+  - dsat-2025-11-us-a:math-m2:09
+  - dsat-2026-05-int-v3:math-m2:14
+scale-area:
+  - 2024-mar-int-c:math-m2:13
+  - dsat-2023-12-int-a:math-m2:13
+  - dsat-2023-12-int-b:math-m2:20
+  - dsat-2023-12-int-c:math-m2:20
+  - dsat-2024-03-int-b:math-m2:16
+  - dsat-2024-05-int-a:math-m2:10
+  - dsat-2024-05-int-b:math-m2:18
+  - dsat-2024-06-int-a:math-m1:20
+  - dsat-2024-08-int-b:math-m1:22
+  - dsat-2024-08-us-a:math-m1:20
+  - dsat-2024-10-int-a:math-m1:21
+  - dsat-2024-10-int-c:math-m1:21
+  - dsat-2024-10-us-c:math-m1:12
+  - dsat-2024-11-us-b:math-m1:16
+  - dsat-2025-05-int-c:math-m1:21
+  - dsat-2025-06-int-b:math-m2:11
+  - dsat-2025-09-us-e:math-m1:10
+  - dsat-2026-03-int-v1:math-m2:21
+  - dsat-2026-08-us-a:math-m2:12
+  - dsat-2026-11-int-a:math-m2:13
+  - dsat-2026-11-int-b:math-m2:12
+  - dsat-2023-12-int-a:math-m2:18
+  - dsat-2025-03-int-b:math-m2:18
+  - dsat-2024-06-int-c:math-m1:20
+  - dsat-2025-06-us-b:math-m1:19
+  - dsat-2025-08-int-b:math-m2:13
+  - dsat-2025-11-int-a:math-m2:20
+  - dsat-2025-11-us-a:math-m2:09
+  - dsat-2026-08-int-a:math-m1:08
+vol-box:
+  - dsat-2024-08-int-b:math-m2:17
+  - dsat-2025-09-int-b:math-m2:08
+  - dsat-2025-12-int-c:math-m1:21
+  - dsat-2025-12-int-d:math-m1:21
+  - dsat-2025-06-us-b:math-m2:12
+  - dsat-2023-06-int-a:math-m2:12
+vol-cube:
+  - dsat-2025-06-us-c:math-m1:08
+  - dsat-2026-03-int-v3:math-m1:01
+  - dsat-2024-06-int-b:math-m2:10
+  - dsat-2024-10-int-c:math-m2:10
+  - dsat-2024-10-us-b:math-m2:07
+  - dsat-2025-03-int-a:math-m1:18
+  - dsat-2025-03-int-c:math-m2:08
+  - dsat-2025-03-int-d:math-m2:09
+  - dsat-2025-09-us-b:math-m2:08
+  - dsat-2026-11-int-c:math-m2:09
+  - dsat-2026-11-us-a:math-m1:19
+  - dsat-2024-03-int-b:math-m1:20
+  - dsat-2024-10-us-c:math-m2:12
+vol-prism:
+  - 2024-mar-int-c:math-m1:19
+  - dsat-2025-03-int-c:math-m1:17
+  - dsat-2025-06-us-b:math-m2:16
+  - dsat-2023-06-int-a:math-m2:12
+vol-cyl:
+  - dsat-2023-06-int-a:math-m1:13
+  - dsat-2024-08-us-a:math-m2:07
+  - dsat-2024-08-us-b:math-m1:19
+  - dsat-2024-12-us-a:math-m2:11
+  - dsat-2025-03-int-b:math-m1:11
+  - dsat-2025-03-int-e:math-m2:05
+  - dsat-2025-10-us-b:math-m1:16
+  - dsat-2025-12-int-b:math-m2:08
+  - dsat-2025-12-int-d:math-m2:06
+  - dsat-2026-09-int-b:math-m2:16
+vol-cone:
+  - dsat-2024-12-int-a:math-m1:15
+  - dsat-2024-06-int-c:math-m2:19
+  - dsat-2025-03-int-a:math-m1:21
+  - dsat-2025-03-int-b:math-m1:21
+  - dsat-2025-12-int-c:math-m2:16
+  - dsat-2026-11-int-c:math-m1:21
+vol-pyramid:
+  - dsat-2025-12-us-a:math-m2:15
+  - dsat-2025-12-us-b:math-m2:22
+  - dsat-2026-06-int-c:math-m1:22
+  - dsat-2025-09-us-a:math-m1:07
+  - dsat-2026-08-int-b:math-m1:15
+vol-sphere:
+  - dsat-2024-12-int-c:math-m1:18
+  - dsat-2026-08-int-b:math-m1:20
+  - dsat-2024-05-int-a:math-m1:19
+vol-hemisphere:
+  - dsat-2024-03-int-b:math-m1:16
+  - dsat-2024-10-int-a:math-m2:08
+  - dsat-2024-10-int-b:math-m2:08
+  - dsat-2024-10-us-a:math-m2:05
+  - dsat-2026-10-us-c:math-m1:17
+  - dsat-2023-12-int-a:math-m1:15
+  - dsat-2023-12-int-d:math-m1:15
+vol-pipe:
+  - dsat-2025-08-int-c:math-m2:21
+  - dsat-2025-08-int-d:math-m1:21
+  - dsat-2025-10-int-b:math-m1:12
+  - dsat-2025-10-int-b:math-m1:22
+  - dsat-2026-10-int-a:math-m2:20
+vol-sq-prism:
+  - dsat-2023-12-int-b:math-m1:19
+  - dsat-2026-05-int-v3:math-m2:05
+  - dsat-2026-05-int-v4:math-m1:09
+  - dsat-2026-10-int-b:math-m1:05
+  - dsat-2023-06-int-a:math-m2:12
+  - dsat-2024-10-us-b:math-m2:15
+  - dsat-2026-11-us-a:math-m2:13
+vol-sq-pyramid:
+  - dsat-2026-08-int-b:math-m1:15
+  - dsat-2025-09-us-a:math-m1:07
+  - dsat-2024-05-us-a:math-m1:17
+  - dsat-2025-05-int-c:math-m1:10
+vol-cyl-d:
+  - dsat-2024-06-int-a:math-m2:04
+  - dsat-2026-09-int-b:math-m2:16
+vol-cone-d:
+  - dsat-2025-03-us-b:math-m2:09
+vol-sphere-d:
+  - dsat-2025-09-us-b:math-m1:21
+  - dsat-2025-09-us-c:math-m1:21
+  - dsat-2025-09-us-e:math-m1:21
+vol-cube-sphere:
+  - dsat-2024-05-int-a:math-m1:19
+sa-box:
+  - dsat-2024-08-us-a:math-m1:04
+  - dsat-2024-10-us-c:math-m2:22
+  - dsat-2024-11-us-b:math-m2:21
+  - dsat-2025-05-int-a:math-m2:19
+  - dsat-2026-10-int-a:math-m2:08
+sa-cube:
+  - dsat-2024-06-int-b:math-m2:10
+  - dsat-2024-10-int-b:math-m1:22
+  - dsat-2024-10-int-d:math-m1:22
+  - dsat-2025-03-int-d:math-m2:14
+sa-open-box:
+  - dsat-2024-08-us-b:math-m2:17
+  - dsat-2024-08-us-d:math-m2:17
+sa-cyl:
+  - dsat-2024-10-us-c:math-m1:17
+  - dsat-2024-03-int-a:math-m2:21
+  - dsat-2025-08-int-a:math-m1:21
+  - dsat-2025-10-int-b:math-m2:18
+  - dsat-2026-09-int-b:math-m2:16
+  - dsat-2026-08-int-b:math-m2:14
+lat-cyl:
+  - dsat-2025-12-int-b:math-m2:04
+  - dsat-2026-03-int-v2:math-m1:09
+  - dsat-2026-06-int-b:math-m2:06
+  - dsat-2026-08-int-a:math-m1:12
+lat-cone:
+  - dsat-2026-05-int-v4:math-m2:16
+sa-sq-pyramid:
+  - dsat-2024-05-us-a:math-m2:13
+  - dsat-2024-08-int-b:math-m2:22
+  - dsat-2024-11-int-a:math-m2:21
+  - dsat-2025-05-int-c:math-m2:21
+  - dsat-2025-09-int-b:math-m2:17
+  - dsat-2026-06-int-a:math-m2:18
+  - dsat-2026-06-int-b:math-m2:19
+sa-tetra:
+  - dsat-2024-10-int-c:math-m2:19
+  - dsat-2025-06-int-a:math-m2:21
+lat-sq-prism:
+  - dsat-2026-11-us-a:math-m2:13
+  - dsat-2023-06-int-a:math-m2:12
+  - dsat-2024-10-us-b:math-m2:15
+sa-sq-prism:
+  - dsat-2026-11-int-c:math-m2:21
+lat-sq-pyramid:
+  - dsat-2024-08-int-b:math-m2:22
+  - dsat-2024-11-int-a:math-m2:21
+  - dsat-2025-05-int-c:math-m2:21
+  - dsat-2024-05-us-a:math-m2:13
+sa-sq-pyramid-h:
+  - dsat-2024-11-int-b:math-m2:19
+  - dsat-2026-09-int-e:math-m2:20
+  - dsat-2025-09-int-b:math-m2:17
+  - dsat-2026-06-int-a:math-m2:18
+  - dsat-2026-06-int-b:math-m2:19
+sa-rect-pyramid:
+  - dsat-2025-05-int-a:math-m2:10
+  - dsat-2026-03-us-v1:math-m2:21
+  - dsat-2026-03-us-v2:math-m2:21
+  - dsat-2026-05-int-v2:math-m2:20
+  - dsat-2026-08-int-b:math-m2:16
+sa-cyl-c:
+  - dsat-2025-12-int-b:math-m2:04
+  - dsat-2026-03-int-v2:math-m1:09
+  - dsat-2026-06-int-b:math-m2:06
+  - dsat-2026-08-int-a:math-m1:12
+sa-cyl-sphere:
+  - dsat-2026-08-int-b:math-m2:14
+scale-sa:
+  - dsat-2024-10-int-b:math-m1:22
+  - dsat-2024-10-int-d:math-m1:22
+  - dsat-2025-03-int-d:math-m2:14
+  - dsat-2024-05-us-a:math-m2:20
+  - dsat-2025-03-int-a:math-m2:20
+  - dsat-2025-03-int-b:math-m2:20
+  - dsat-2025-03-int-e:math-m2:20
+  - dsat-2025-03-us-a:math-m2:21
+  - dsat-2025-08-int-b:math-m1:22
+  - dsat-2024-03-int-a:math-m2:21
+  - dsat-2025-08-int-a:math-m1:21
+  - dsat-2025-10-int-b:math-m2:18
+  - dsat-2026-09-int-b:math-m2:16
+scale-volume:
+  - dsat-2024-05-us-a:math-m2:20
+  - dsat-2025-03-int-a:math-m2:20
+  - dsat-2025-03-int-b:math-m2:20
+  - dsat-2025-03-int-e:math-m2:20
+  - dsat-2025-03-us-a:math-m2:21
+  - dsat-2025-08-int-b:math-m1:22
+  - dsat-2025-09-us-b:math-m2:08
+  - dsat-2024-03-int-a:math-m2:21
+  - dsat-2025-08-int-a:math-m1:21
+  - dsat-2025-10-int-b:math-m2:18
+  - dsat-2026-09-int-b:math-m2:16
+circ:
+  - dsat-2024-08-int-a:math-m2:09
+  - dsat-2024-08-int-a:math-m2:13
+  - dsat-2024-12-us-a:math-m2:11
+  - dsat-2024-05-int-a:math-m2:15
+  - dsat-2024-12-us-a:math-m2:14
+circ-d:
+  - dsat-2024-12-int-a:math-m2:03
+  - dsat-2026-03-int-v1:math-m1:16
+  - dsat-2026-03-int-v2:math-m1:15
+area-circle:
+  - dsat-2024-12-us-b:math-m2:04
+  - dsat-2025-03-us-b:math-m1:08
+  - dsat-2026-03-us-v2:math-m2:06
+  - dsat-2024-12-int-b:math-m2:05
+  - dsat-2025-03-int-a:math-m1:07
+  - dsat-2025-06-us-b:math-m2:06
+  - dsat-2025-08-int-c:math-m2:01
+  - dsat-2025-10-us-a:math-m1:12
+  - dsat-2026-08-int-a:math-m2:19
+  - dsat-2026-08-us-a:math-m2:13
+area-circle-d:
+  - dsat-2024-05-int-b:math-m2:13
+  - dsat-2024-11-int-a:math-m2:16
+arc-len:
+  - dsat-2024-05-int-a:math-m2:15
+  - dsat-2025-11-int-a:math-m2:12
+  - dsat-2024-12-us-a:math-m2:14
+  - dsat-2024-11-int-b:math-m1:16
+  - dsat-2024-12-us-b:math-m1:19
+arc-circ:
+  - dsat-2024-11-int-b:math-m1:16
+  - dsat-2024-12-us-b:math-m1:19
+  - dsat-2024-12-us-c:math-m1:19
+  - dsat-2025-06-int-a:math-m1:19
+  - dsat-2026-08-int-b:math-m2:06
+  - dsat-2025-11-int-a:math-m2:12
+circle-in-square:
+  - dsat-2024-06-int-a:math-m1:04
+  - dsat-2024-08-int-a:math-m2:15
+  - dsat-2024-10-int-b:math-m2:19
+  - dsat-2024-11-int-a:math-m1:12
+  - dsat-2025-03-int-a:math-m1:14
+area-circle-in-square:
+  - dsat-2024-05-int-b:math-m2:13
+  - dsat-2024-11-int-a:math-m2:16

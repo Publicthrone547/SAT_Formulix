@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Publicthrone547/SAT_Formulix/internal/core"
+	"github.com/Publicthrone547/SAT_Formulix/internal/tasks"
 )
 
 // AppService is bound to the frontend. Every method that changes state
@@ -44,6 +45,19 @@ func (a *AppService) Confirm(minutes int) core.Snapshot {
 func (a *AppService) Undo() core.Snapshot {
 	snap, _ := a.sh.undo()
 	return snap
+}
+
+// Move steps back (-1) or forward (1) through the session.
+func (a *AppService) Move(delta int) core.Snapshot {
+	snap, _ := a.sh.move(delta)
+	return snap
+}
+
+// Tasks returns the practice tasks that use a formula.
+func (a *AppService) Tasks(cardID string) []tasks.Task {
+	out := a.sh.tasks.For(cardID)
+	log.Printf("tasks card=%s count=%d", cardID, len(out))
+	return out
 }
 
 func (a *AppService) LeaveSession() core.Snapshot { return a.sh.leave() }

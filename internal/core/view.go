@@ -157,41 +157,56 @@ func trayView(tv TodayView, now time.Time, lang string) TrayView {
 	return v
 }
 
+// mark is how a slot looks in the rail when it is not the current one.
+func (x *Slot) mark() string {
+	switch {
+	case !x.Done:
+		return "ahead"
+	case x.Kind == "note":
+		return "read"
+	case x.Correct:
+		return "right"
+	}
+	return "wrong"
+}
+
 func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 	s := st.Session
-	v := &SessionView{TopicName: s.TopicName, Kind: s.Kind, CanUndo: s.undo != nil, Suggested: -1, Chips: []Chip{}}
-	v.Rail = append([]string{}, s.Results...)
-	if s.Current != nil {
-		v.Rail = append(v.Rail, "current")
+	v := &SessionView{TopicName: s.TopicName, Kind: s.Kind, CanUndo: s.undo != nil, Suggested: -1, Chips: []Chip{}, Rail: []string{}}
+	for i := range s.Slots {
+		m := s.Slots[i].mark()
+		if i == s.At {
+			m = "current"
+		}
+		v.Rail = append(v.Rail, m)
 	}
-	for range s.Queue {
-		v.Rail = append(v.Rail, "ahead")
-	}
-	v.Index = len(s.Results) + 1
-	v.Total = len(v.Rail)
+	v.Index, v.Total = s.At+1, len(s.Slots)
+	v.CanBack = s.At > 0
+	_, v.CanForward = s.ahead()
+	v.Finished = s.Finished()
 
-	if s.Ended || s.Current == nil {
-		v.Index = len(s.Results)
+	x := s.Cur()
+	if x == nil {
+		v.Index = len(s.Slots)
 		v.Ended = endView(st, d, now)
 		return v
 	}
-	it := s.Current
-	iv := &ItemView{Kind: it.Kind, ID: it.ID, Key: it.ID + "#" + itoa(s.Shown), Options: []string{}}
-	if c := d.Card(it.ID); c != nil {
+	iv := &ItemView{Kind: x.Kind, ID: x.ID, Key: x.ID + "#" + itoa(x.Shown), Options: []string{}}
+	if c := d.Card(x.ID); c != nil {
 		iv.Topic = c.Topic
-	} else if n := d.Note(it.ID); n != nil {
+	} else if n := d.Note(x.ID); n != nil {
 		iv.Topic = n.Topic
 	}
 	iv.TopicName = d.TopicName(iv.Topic)
-	switch it.Kind {
+	switch x.Kind {
 	case "note":
-		if n := d.Note(it.ID); n != nil {
+		if n := d.Note(x.ID); n != nil {
 			iv.Stem, iv.Body = n.TitleHTML, n.Body
 		}
 		v.Chips = noteChips()
 		v.Suggested = 1 // "1 day": a note comes back once unless "Don't repeat" is chosen
 	case "card":
-		c := d.Card(it.ID)
+		c := d.Card(x.ID)
 		if c == nil {
 			break
 		}
@@ -200,12 +215,12 @@ func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 		if s.Kind == "write" {
 			iv.Write, iv.Vars, iv.Expect = true, c.Vars, c.Write
 			iv.Stem, iv.Fig = c.Q, c.Fig
-			if s.HasAnswer {
-				v.Feedback = &Feedback{Chosen: -1, Right: -1, Correct: s.Correct, Why: c.Why, Written: s.Written, Answer: c.A}
+			if x.HasAnswer {
+				v.Feedback = &Feedback{Chosen: -1, Right: -1, Correct: x.Correct, Why: c.Why, Written: x.Written, Answer: c.A}
 			}
-		} else if s.Q != nil {
-			iv.Options = s.Q.Options
-			if s.Q.Reverse {
+		} else if x.Q != nil {
+			iv.Options = x.Q.Options
+			if x.Q.Reverse {
 				iv.Reverse = true
 				iv.Stem = html.EscapeString(ReverseStem)
 				iv.Formula = c.A
@@ -213,13 +228,16 @@ func sessionView(st *State, d *deck.Deck, now time.Time) *SessionView {
 				iv.Stem = c.Q
 				iv.Fig = c.Fig
 			}
-			if s.HasAnswer {
-				v.Feedback = &Feedback{Chosen: s.Chosen, Right: s.Q.Right, Correct: s.Correct, Why: c.Why, Answer: c.A}
+			if x.HasAnswer {
+				v.Feedback = &Feedback{Chosen: x.Chosen, Right: x.Q.Right, Correct: x.Correct, Why: c.Why, Answer: c.A}
 			}
 		}
-		if s.HasAnswer {
-			v.Chips, v.Suggested = suggestChip(v.Chips, Suggest(st.Cards[it.ID], s.Correct, st.Settings))
+		if x.HasAnswer && !x.Done {
+			v.Chips, v.Suggested = suggestChip(v.Chips, Suggest(st.Cards[x.ID], x.Correct, st.Settings))
 		}
+	}
+	if x.Done {
+		v.Review, v.Minutes, v.Chips, v.Suggested = true, x.Minutes, []Chip{}, -1
 	}
 	v.Item = iv
 	return v

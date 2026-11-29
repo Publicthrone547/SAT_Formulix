@@ -1,6 +1,9 @@
 import { defineConfig, type Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
 import wails from "@wailsio/runtime/plugins/vite";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Strict Content-Security-Policy for production builds: only local assets,
@@ -27,6 +30,22 @@ function csp(): Plugin {
   };
 }
 
+// The mock shows the owner's own practice tasks when they are there.
+function mockTasks(): Plugin {
+  const file = join(process.env.FORMULIX_DATA ?? join(homedir(), "Library", "Application Support", "Formulix"), "tasks.json");
+  return {
+    name: "formulix-mock-tasks",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/mock-tasks.json", (_req, res) => {
+        if (!existsSync(file)) res.statusCode = 404;
+        res.setHeader("Content-Type", "application/json");
+        res.end(existsSync(file) ? readFileSync(file) : "{}");
+      });
+    },
+  };
+}
+
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig({
@@ -37,7 +56,7 @@ export default defineConfig({
     // The mock reads the compiled deck from internal/deck.
     fs: { allow: [root] },
   },
-  plugins: [vue(), wails("./bindings"), csp()],
+  plugins: [vue(), wails("./bindings"), csp(), mockTasks()],
   build: { target: "safari16", sourcemap: false, chunkSizeWarningLimit: 900 },
   test: { environment: "happy-dom", passWithNoTests: true },
 } as any);

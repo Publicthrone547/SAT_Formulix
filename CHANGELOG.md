@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0 (2026-11-29)
+
+- Tasks: a tab at the right edge of a question (or T) opens the real tasks that use its formula in a panel beside it. One task at a time, with its figure, and it checks your answer. Nothing in the panel changes when a formula comes back.
+- The tasks come from a question bank on this Mac. `make tasks` puts them in the data folder; they are neither in the repository nor in the app.
+- Back and forward between the questions of a session: the arrows in the header, ← → while a question is open, ⌘[ and ⌘] anywhere. A question you pass over stays open and comes up again before the session ends; an answered one can be looked at again.
+
 ## 3.1.1 (2026-11-29)
 
 - Write: when a formula has θ, the line under the field says to type it as theta.
