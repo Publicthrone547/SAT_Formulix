@@ -1,9 +1,3 @@
-- {id: area,      name: 'Area and perimeter'}
-- {id: solids,    name: 'Volume and surface area'}
-- {id: scale,     name: 'Scale, units and density'}
-- {id: angles,    name: 'Lines, angles and polygons'}
-- {id: similar,   name: 'Similar and congruent triangles'}
-- {id: right,     name: 'Right triangles'}
-- {id: trig,      name: 'Trigonometry'}
-- {id: circles,   name: 'Circles'}
-- {id: circle-eq, name: 'Circle equations'}
+- {id: area,    name: 'Area and perimeter'}
+- {id: solids,  name: 'Volume and surface area'}
+- {id: circles, name: 'Circles'}

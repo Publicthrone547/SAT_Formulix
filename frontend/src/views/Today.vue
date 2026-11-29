@@ -156,7 +156,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
 
       <p class="scopeline">
         <span class="faint">{{ tr("Studying", "Учим") }}</span>
-        <strong>{{ sel ? sel.name : tr(`all ${t.totalCards} formulas`, `все ${t.totalCards} формул`) }}</strong>
+        <strong>{{ sel ? sel.name : tr(`all ${t.totalCards} formulas`, `все ${t.totalCards} ${pl(t.totalCards, "", "", "формула", "формулы", "формул")}`) }}</strong>
         <button v-if="sel" class="link small" type="button" @click="scope = ''">{{ tr("Show all topics", "Все темы") }}</button>
       </p>
 
@@ -214,7 +214,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
    under the pointer. Narrow: stacked, topics in one scrolling row. Wide:
    the topics become a list beside the board. */
 .left { min-width: 0; min-height: 0; container-type: size; }
-.stack { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 14px; }
+.stack { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 14px; }
 .lit { display: flex; align-items: baseline; gap: 14px; }
 .big { font-size: clamp(60px, 7.2vw, 112px); line-height: 0.86; font-weight: 800; font-stretch: 78%; color: var(--amber); }
 .of { font-size: clamp(18px, 1.7vw, 28px); font-weight: 600; }
@@ -222,7 +222,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
 .boardbox { min-height: 0; --place: start; }
 .boardbox :deep(.fit) { place-items: start; }
 
-.topics { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.topics { display: flex; flex-wrap: wrap; gap: 6px; }
 .tchip {
   height: 32px;
   padding: 0 10px;
@@ -254,7 +254,7 @@ const legend = ["l0", "l1", "l2", "l3", "l4"];
 @container (min-width: 620px) {
   .stack { grid-template-columns: minmax(0, 1fr) minmax(190px, 240px); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--gap); }
   .head, .info { grid-column: 1 / -1; }
-  .topics { flex-direction: column; overflow-x: visible; overflow-y: auto; align-self: start; max-height: 100%; }
+  .topics { flex-direction: column; flex-wrap: nowrap; overflow-y: auto; align-self: start; max-height: 100%; }
   .tchip { width: 100%; white-space: normal; height: auto; min-height: 34px; padding: 6px 10px; line-height: 1.25; }
 }
 

@@ -24,27 +24,30 @@
    t: 'Area of a square',
    a: '$s^2$',
    x: ['$4s$', '$2s$', '$2s^2$', '$\tfrac{1}{2}s^2$']}
-- {id: square-diag, tier: A,
-   q: 'Diagonal of a square with side $s$',
-   t: 'Diagonal of a square',
-   a: '$s\sqrt{2}$',
-   x: ['$2s$', '$s\sqrt{3}$', '$\dfrac{s}{\sqrt{2}}$', '$s^2$'],
-   why: 'The diagonal cuts the square into two 45-45-90 triangles.'}
 - {id: square-area-diag, tier: A, fam: area,
    q: 'Area of a square with diagonal $d$',
    t: 'Area of a square from its diagonal',
    a: '$\dfrac{d^2}{2}$',
    x: ['$d^2$', '$\dfrac{d^2}{4}$', '$2d^2$', '$d\sqrt{2}$'],
    why: 'The side is $\tfrac{d}{\sqrt{2}}$, so the area is $\tfrac{d^2}{2}$.'}
-- {id: rect-diag, tier: B,
-   q: 'Diagonal of a rectangle with sides $l$ and $w$',
-   t: 'Diagonal of a rectangle',
-   a: '$\sqrt{l^2+w^2}$',
-   x: ['$l+w$', '$\sqrt{l^2-w^2}$', '$l^2+w^2$', '$\sqrt{2lw}$'],
-   why: 'The Pythagorean theorem with the two sides as legs.'}
 - {id: semi-area-d, tier: B,
    q: 'Area of a semicircle with diameter $d$',
    t: 'Area of a semicircle from its diameter',
    a: '$\tfrac{1}{8}\pi d^2$',
    x: ['$\tfrac{1}{2}\pi d^2$', '$\tfrac{1}{4}\pi d^2$', '$\pi d^2$', '$\tfrac{1}{2}\pi d$'],
    why: 'The radius is $\tfrac{d}{2}$, so the area is $\tfrac{1}{2}\pi\left(\tfrac{d}{2}\right)^2$.'}
+- {id: equi-area, tier: B, fam: area,
+   q: 'Area of an equilateral triangle with side $s$',
+   t: 'Area of an equilateral triangle',
+   a: '$\dfrac{\sqrt{3}}{4}s^2$',
+   x: ['$\dfrac{\sqrt{3}}{2}s^2$', '$\tfrac{1}{2}s^2$', '$\sqrt{3}\,s^2$', '$\dfrac{\sqrt{3}}{4}s$']}
+- {id: iso-right-perim, tier: B,
+   q: 'Perimeter of an isosceles right triangle with legs $x$',
+   t: 'Perimeter of an isosceles right triangle',
+   a: '$x(2+\sqrt{2})$',
+   x: ['$3x$', '$x(1+\sqrt{2})$', '$2x\sqrt{2}$', '$x(2+\sqrt{3})$']}
+- {id: area-sin, tier: B,
+   q: 'Area of a triangle with sides $a$ and $b$ and the angle $C$ between them',
+   t: 'Area of a triangle from two sides and an angle',
+   a: '$\tfrac{1}{2}ab\sin C$',
+   x: ['$ab\sin C$', '$\tfrac{1}{2}ab\cos C$', '$\tfrac{1}{2}ab\tan C$', '$\tfrac{1}{2}ab$']}

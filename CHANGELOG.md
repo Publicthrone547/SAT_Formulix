@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.0 (2026-11-29)
+
+- Only the formulas for area, perimeter, circumference, arc length, volume and surface area are left: 33 cards in three topics. Pythagorean triples, trigonometry values, angles, similarity, scale, circle equations, slant heights and diagonals are gone, and so are the notes. Progress on the formulas that stay is kept.
+- Every formula that is left can be written as well as chosen.
+
 ## 2.2.3 (2026-11-28)
 
 - Back to how 2.1.1 worked: Formulix lives in the menu bar without a Dock icon, its window opens over the app in front, and opening at login is the system login item again. The changes of 2.2.0 to 2.2.2 are undone.

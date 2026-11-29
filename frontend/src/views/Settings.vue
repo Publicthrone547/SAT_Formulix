@@ -8,7 +8,7 @@ import ReminderControls from "../components/ReminderControls.vue";
 import { lang, tr } from "../i18n";
 
 const s = computed(() => snap.value!.settings);
-const all = computed(() => s.value.newPerDay >= 169);
+const all = computed(() => s.value.newPerDay >= snap.value!.today.totalCards);
 const sys = computed(() => snap.value!.system);
 
 function save(patch: Partial<Settings>) {
@@ -18,7 +18,6 @@ function save(patch: Partial<Settings>) {
 function bool(key: keyof Settings) {
   return computed({ get: () => s.value[key] as boolean, set: (v: boolean) => save({ [key]: v }) });
 }
-const showNotes = bool("showNotes");
 const reverse = bool("reverse");
 const lessCommon = bool("includeLessCommon");
 const skipSheet = bool("skipSheet");
@@ -67,7 +66,7 @@ async function erase() {
             <dd>
               <button type="button" class="chip" :class="{ on: all }" :aria-pressed="all" @click="save({ newPerDay: 999 })">{{ tr("All of them", "Все") }}</button>
               <span class="dim">{{ tr("or", "или") }}</span>
-              <input id="newper" class="field numf" type="number" min="0" max="169" :value="all ? '' : s.newPerDay" placeholder="15" @change="setNew" />
+              <input id="newper" class="field numf" type="number" min="0" :max="snap!.today.totalCards" :value="all ? '' : s.newPerDay" placeholder="15" @change="setNew" />
             </dd>
           </div>
           <div class="r">
@@ -99,7 +98,6 @@ async function erase() {
               <button type="button" role="radio" class="chip" :class="{ on: lang === 'ru' }" :aria-checked="lang === 'ru'" @click="save({ lang: 'ru' })">Русский</button>
             </dd>
           </div>
-          <div class="r"><dt>{{ tr("Show notes while studying", "Показывать заметки") }}</dt><dd><Toggle v-model="showNotes" :label="tr('Show notes while studying', 'Показывать заметки')" /></dd></div>
           <div class="r"><dt>{{ tr("Ask in reverse sometimes", "Иногда спрашивать наоборот") }}</dt><dd><Toggle v-model="reverse" :label="tr('Ask in reverse sometimes', 'Иногда спрашивать наоборот')" /></dd></div>
           <div class="r"><dt>{{ tr("Include less common formulas", "Включать редкие формулы") }}</dt><dd><Toggle v-model="lessCommon" :label="tr('Include less common formulas', 'Включать редкие формулы')" /></dd></div>
           <div class="r"><dt>{{ tr("Skip formulas on the SAT reference sheet", "Пропускать формулы из справочного листа SAT") }}</dt><dd><Toggle v-model="skipSheet" :label="tr('Skip formulas on the SAT reference sheet', 'Пропускать формулы из справочного листа SAT')" /></dd></div>
